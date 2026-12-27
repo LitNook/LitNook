@@ -120,11 +120,38 @@ fun HabitosPantalla() {
         //Hueco preparado para cada pestaña
         if (modoSeleccionado == "Lectura") {
             item {
-                Text(
-                    text = "Próximo commit: estadísticas 2x2 y retos",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.secondary
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        TarjetaEstadistica(
+                            valor = "12",
+                            etiqueta = "Libros leídos",
+                            modifier = Modifier.weight(1f)
+                        )
+                        TarjetaEstadistica(
+                            valor = "3.420",
+                            etiqueta = "Páginas totales",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        TarjetaEstadistica(
+                            valor = "18h 40m",
+                            etiqueta = "Tiempo total",
+                            modifier = Modifier.weight(1f)
+                        )
+                        TarjetaEstadistica(
+                            valor = "14 días",
+                            etiqueta = "Mejor racha",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
             }
         } else {
             item {
@@ -529,6 +556,44 @@ private fun TarjetaTemporizadorEnfoque(
                     }
                 }
             }
+        }
+    }
+}
+@Composable
+private fun TarjetaEstadistica(
+    valor: String,
+    etiqueta: String,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        border = BorderStroke(
+            0.6.dp,
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = valor,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.tertiary
+            )
+            Text(
+                text = etiqueta,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
