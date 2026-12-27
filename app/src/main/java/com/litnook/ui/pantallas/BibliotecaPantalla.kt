@@ -48,7 +48,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Folder
@@ -67,10 +66,17 @@ import com.litnook.domain.Libro
  * estado de lectura, un bloque agrupado de estanterías personalizadas y el listado
  * de libros filtrados mediante [TarjetaLibro].
  *
- * @param libros Lista de libros a mostrar en la colección. Por defecto utiliza
- * [DatosPrueba.listaLibros] hasta conectar con la persistencia local en Room.
- * @param estanterias Lista de estanterías personalizadas del usuario. Por defecto
- * utiliza [DatosPrueba.listaEstanterias].
+ * Sigue el patrón de elevación de estado: observa el estado reactivo
+ * expuesto por el `ViewModel` y delega todas las acciones del usuario mediante callbacks.
+ *
+ * @param uiState Estado actual de la biblioteca (libros, estanterías, texto de búsqueda y filtro activo).
+ * @param alCambiarTextoBusqueda Callback invocado cuando cambia el texto en el buscador local.
+ * @param alCambiarFiltroEstado Callback invocado al seleccionar un filtro de estado de lectura.
+ * @param alCrearEstanteria Callback para insertar una nueva estantería con su nombre y color/icono.
+ * @param alActualizarEstanteria Callback para guardar los cambios de una [Estanteria] existente.
+ * @param alEliminarEstanteria Callback para eliminar una [Estanteria] de la base de datos.
+ * @param alAbrirEstanteria Callback para navegar al detalle de la [Estanteria] seleccionada.
+ * @param alAbrirLibro Callback para navegar a la ficha de detalle del [Libro] seleccionado.
  */
 @Composable
 fun BibliotecaPantalla(
@@ -80,13 +86,10 @@ fun BibliotecaPantalla(
     alCrearEstanteria: (nombre: String, colorIcono: String) -> Unit = { _, _ -> },
     alActualizarEstanteria: (Estanteria) -> Unit = {},
     alEliminarEstanteria: (Estanteria) -> Unit = {},
-
-    //Estanterias en detalle
-    alAbrirEstanteria: (Estanteria) -> Unit = {},
-
-    //Detalles de Libros
-    alAbrirLibro: (Libro) -> Unit = {}
+    alAbrirEstanteria: (Estanteria) -> Unit = {},   //Estanterias en detalle
+    alAbrirLibro: (Libro) -> Unit = {}  //Detalles de Libros
 ) {
+
     //Buscador y filtro seleccionado
     var textoBusqueda by remember { mutableStateOf("") }
     var estadoSeleccionado by remember { mutableStateOf("Todos") }

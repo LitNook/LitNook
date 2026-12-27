@@ -131,7 +131,7 @@ fun EstanteriaPantalla(
                                     modifier = Modifier.weight(1f).clickable{alPulsarLibro(libro)}
                                 )
                             }
-                            //Rellenar huecos vacios si la ultima balda tiene menos de 3 libros
+                            //Rellenar huecos vacíos si la última balda tiene menos de 3 libros
                             repeat(3-librosEnBalda.size){
                                 Spacer(modifier = Modifier.weight(1f))
                             }

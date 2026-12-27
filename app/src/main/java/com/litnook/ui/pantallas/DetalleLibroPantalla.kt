@@ -23,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -65,13 +64,21 @@ import androidx.compose.ui.Alignment
 /**
  * Pantalla de detalle de un libro en LitNook.
  *
- * Muestra la ficha completa del ejemplar seleccionado (portada, título, autor y total de páginas)
- * junto con un selector horizontal para actualizar su estado de lectura.
+ * Muestra la ficha completa del ejemplar seleccionado (portada, título, autor y total de páginas),
+ * el progreso de lectura con opción de incremento rápido o registro de sesión (páginas y minutos),
+ * la valoración con estrellas y los chips interactivos para asignarlo o quitarlo de estanterías.
  *
- * @param libro Datos del libro que se está visualizando (modelo temporal hasta conectar Room/ViewModel).
- * @param alVolver Acción que se ejecuta al pulsar el botón de retroceso en la barra superior.
+ * Sigue el patrón de elevación de estado: observa el estado reactivo
+ * expuesto por `DetalleLibroViewModel` y delega las acciones del usuario mediante callbacks.
+ *
+ * @param uiState Estado actual de la pantalla (libro cargado, estanterías disponibles y asignadas,
+ * sesiones registradas, indicador de carga y posibles errores).
+ * @param alVolver Callback que se ejecuta al pulsar el botón de retroceso en la barra superior.
+ * @param alActualizarPaginas Callback para actualizar directamente el número de páginas leídas.
+ * @param alRegistrarSesion Callback para guardar una nueva sesión de lectura con minutos y páginas avanzadas.
+ * @param alCambiarValoracion Callback para actualizar la valoración del libro (de 1 a 5 estrellas).
+ * @param alAlternarEstanteria Callback para vincular o desvincular el libro de una estantería por su ID.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetalleLibroPantalla(
     uiState: DetalleLibroUiState = DetalleLibroUiState(),
@@ -432,7 +439,8 @@ fun DetalleLibroPantalla(
                                     items = uiState.todasLasEstanterias,
                                     key = { it.idEstanteria }
                                 ) { estanteria ->
-                                    val seleccionada = uiState.idsEstanteriasDelLibro.contains(estanteria.idEstanteria)
+                                    val seleccionada =
+                                        uiState.idsEstanteriasDelLibro.contains(estanteria.idEstanteria)
                                     FilterChip(
                                         selected = seleccionada,
                                         onClick = { alAlternarEstanteria(estanteria.idEstanteria) },

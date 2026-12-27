@@ -13,14 +13,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -37,7 +34,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -53,13 +49,20 @@ import com.litnook.ui.theme.LitNookTheme
 /**
  * Pantalla de búsqueda y alta de nuevos libros en la colección de LitNook.
  *
- * Permite filtrar un catálogo de libros por título o autor, ofrece accesos rápidos
- * para el futuro escáner de ISBN con cámara y para desplegar un formulario de alta
- * manual , y muestra mensajes temporales de retroalimentación al usuario.
+ * Permite buscar libros por título, autor o ISBN a través de Google Books API,
+ * visualizar sugerencias iniciales, acceder al escáner de ISBN con cámara y desplegar
+ * un formulario de alta manual para guardar ejemplares en la base de datos local.
+ * También muestra estados de carga y mensajes de aviso o error.
  *
- * @param catalogoSimulado Lista de libros sobre la que se realiza la búsqueda simulada.
- * Por defecto utiliza [DatosPrueba.listaLibros] hasta integrar la API de Google Books
- * con Retrofit en el siguiente sprint.
+ * Sigue el patrón de elevación de estado: recibe el estado desde
+ * el `ViewModel` y delega las acciones del usuario mediante callbacks.
+ *
+ * @param uiState Estado actual de la pantalla (consulta, sugerencias, resultados, carga y error).
+ * @param onConsultaChange Callback invocado cuando cambia el texto de la barra de búsqueda.
+ * @param onBuscarClick Callback que lanza la búsqueda en Google Books API.
+ * @param onAgregarLibro Callback para guardar un [Libro] (procedente de la API o alta manual).
+ * @param onEscanearClick Callback que abre el escáner de ISBN con cámara.
+ * @param onLimpiarError Callback opcional para descartar el mensaje de error actual.
  */
 @Composable
 fun BuscarPantalla(
