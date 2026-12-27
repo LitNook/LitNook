@@ -34,5 +34,6 @@ data class Mascota (
         const val ESTADO_LEYENDO = "LEYENDO"
         const val ESTADO_DORMIDO = "DORMIDO"
         const val ESTADO_TRISTE = "TRISTE"
+        const val ESTADO_NORMAL = "NORMAL"
     }
 }
