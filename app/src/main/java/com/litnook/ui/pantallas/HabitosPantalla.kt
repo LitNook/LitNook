@@ -81,6 +81,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 
 /**
  * Pantalla de Hábitos y Retos de lectura de LitNook.
@@ -179,11 +186,13 @@ fun HabitosPantalla() {
                         TarjetaEstadistica(
                             valor = "12",
                             etiqueta = "Libros leídos",
+                            icono = Icons.Outlined.MenuBook,
                             modifier = Modifier.weight(1f)
                         )
                         TarjetaEstadistica(
                             valor = "3.420",
                             etiqueta = "Páginas totales",
+                            icono = Icons.Outlined.AutoStories,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -195,11 +204,13 @@ fun HabitosPantalla() {
                         TarjetaEstadistica(
                             valor = "18h 40m",
                             etiqueta = "Tiempo total",
+                            icono = Icons.Outlined.Schedule,
                             modifier = Modifier.weight(1f)
                         )
                         TarjetaEstadistica(
                             valor = "14 días",
                             etiqueta = "Mejor racha",
+                            icono = Icons.Outlined.LocalFireDepartment,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -884,6 +895,7 @@ private fun TarjetaTemporizadorEnfoque(
 private fun TarjetaEstadistica(
     valor: String,
     etiqueta: String,
+    icono: ImageVector,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -898,23 +910,43 @@ private fun TarjetaEstadistica(
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = valor,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.tertiary
-            )
-            Text(
-                text = etiqueta,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = valor,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.tertiary
+                )
+                Text(
+                    text = etiqueta,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icono,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
     }
 }
