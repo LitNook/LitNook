@@ -71,6 +71,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import androidx.compose.foundation.layout.fillMaxHeight
 
 /**
  * Pantalla de Hábitos y Retos de lectura de LitNook.
@@ -136,6 +137,7 @@ fun HabitosPantalla() {
                             modifier = Modifier.weight(1f)
                         )
                     }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -152,12 +154,19 @@ fun HabitosPantalla() {
                         )
                     }
                 }
+
+            }
+            //Estadística semanal
+            item {
+                TarjetaActividadSemanal()
             }
         } else {
+            //Modo temporizador
             item {
                     TarjetaTemporizadorEnfoque()
             }
         }
+
     }
 }
 
@@ -559,6 +568,8 @@ private fun TarjetaTemporizadorEnfoque(
         }
     }
 }
+
+//Tarjetas estadísticas
 @Composable
 private fun TarjetaEstadistica(
     valor: String,
@@ -594,6 +605,154 @@ private fun TarjetaEstadistica(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+    }
+}
+
+//Estadística de horas y minutos leídos en la semana
+@Composable
+private fun TarjetaActividadSemanal(
+    modifier: Modifier = Modifier
+) {
+    val dias = listOf("L", "M", "X", "J", "V", "S", "D")
+    val paginasPorDia = listOf(28, 42, 15, 60, 35, 50, 22)
+    val minutosPorDia = listOf(32, 48, 20, 70, 40, 55, 25)
+
+    var mostrarPaginas by remember { mutableStateOf(true) }
+    val datos = if (mostrarPaginas) paginasPorDia else minutosPorDia
+    val maximo = (datos.maxOrNull() ?: 1).coerceAtLeast(1)
+    val totalSemana = datos.sum()
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        border = BorderStroke(
+            0.6.dp,
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            //Cabecera + selector Páginas / Minutos
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "Actividad semanal",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = if (mostrarPaginas) {
+                            "$totalSemana páginas esta semana"
+                        } else {
+                            "$totalSemana minutos esta semana"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                ) {
+                    Row(modifier = Modifier.padding(3.dp)) {
+                        listOf(true to "Págs", false to "Min").forEach { (esPaginas, texto) ->
+                            val activo = mostrarPaginas == esPaginas
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(
+                                        if (activo) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            Color.Transparent
+                                        }
+                                    )
+                                    .clickable { mostrarPaginas = esPaginas }
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = texto,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (activo) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (activo) {
+                                        MaterialTheme.colorScheme.onPrimary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            //Gráfico de barras
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(140.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                dias.forEachIndexed { indice, dia ->
+                    val valor = datos[indice]
+                    val fraccion = (valor.toFloat() / maximo.toFloat()).coerceIn(0.08f, 1f)
+                    val esMaximo = valor == maximo
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Bottom
+                    ) {
+                        Text(
+                            text = "$valor",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (esMaximo) {
+                                MaterialTheme.colorScheme.tertiary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .width(22.dp)
+                                .height((90f * fraccion).dp)
+                                .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                                .background(
+                                    if (esMaximo) {
+                                        MaterialTheme.colorScheme.tertiary
+                                    } else {
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
+                                    }
+                                )
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = dia,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
         }
     }
 }
