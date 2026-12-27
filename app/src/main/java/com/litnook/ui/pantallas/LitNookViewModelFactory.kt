@@ -15,8 +15,9 @@ class LitNookViewModelFactory (
             modelClass.isAssignableFrom(BuscarPantallaViewModel::class.java) -> {
                 BuscarPantallaViewModel(gestor) as T
             }
-
-            // Conectar las demás pantallas
+            modelClass.isAssignableFrom(BibliotecaViewModel::class.java) -> {
+                BibliotecaViewModel(gestor) as T
+            }
             else -> throw IllegalArgumentException("ViewModel desconocido: ${modelClass.name}")
         }
     }

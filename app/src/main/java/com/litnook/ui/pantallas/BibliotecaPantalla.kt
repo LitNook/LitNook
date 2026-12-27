@@ -51,10 +51,13 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextButton
+import com.litnook.domain.Estanteria
+import com.litnook.domain.Libro
 
 
 /**
@@ -71,36 +74,41 @@ import androidx.compose.material3.TextButton
  */
 @Composable
 fun BibliotecaPantalla(
-    libros: List<LibroPrueba> = DatosPrueba.listaLibros,
-    estanterias: List<EstanteriaPrueba> = DatosPrueba.listaEstanterias,
+    uiState: BibliotecaUiState = BibliotecaUiState(),
+    alCambiarTextoBusqueda: (String) -> Unit = {},
+    alCambiarFiltroEstado: (String) -> Unit = {},
+    alCrearEstanteria: (nombre: String, colorIcono: String) -> Unit = { _, _ -> },
+    alActualizarEstanteria: (Estanteria) -> Unit = {},
+    alEliminarEstanteria: (Estanteria) -> Unit = {},
 
     //Estanterias en detalle
-    alAbrirEstanteria: (EstanteriaPrueba) -> Unit = {},
+    alAbrirEstanteria: (Estanteria) -> Unit = {},
 
     //Detalles de Libros
-    alAbrirLibro: (LibroPrueba) -> Unit = {}
+    alAbrirLibro: (Libro) -> Unit = {}
 ) {
     //Buscador y filtro seleccionado
     var textoBusqueda by remember { mutableStateOf("") }
     var estadoSeleccionado by remember { mutableStateOf("Todos") }
-    val filtrosEstado = listOf("Todos", "Leyendo", "Por leer", "Leídos", "Quiero leer")
-
-    //Lista reactiva de estanterías en memoria
-    val listaEstanterias = remember { mutableStateListOf(*estanterias.toTypedArray()) }
+    val filtrosEstado = listOf(
+        "Todos" to "TODOS",
+        "Leyendo" to Libro.ESTADO_LEYENDO,
+        "Por leer" to Libro.ESTADO_POR_LEER,
+        "Leídos" to Libro.ESTADO_LEIDO
+    )
 
     // Estados para el diálogo de crear / editar estanterías
     var mostrarDialogoEstanteria by remember { mutableStateOf(false) }
-    var estanteriaEnEdicion by remember { mutableStateOf<EstanteriaPrueba?>(null) }
+    var estanteriaEnEdicion by remember { mutableStateOf<Estanteria?>(null) }
     var nombreEstanteriaInput by remember { mutableStateOf("") }
-    var estanteriaSeleccionada by remember { mutableStateOf<String?>(null) }
 
     //Lista filtrada según el texto de búsqueda
-    val librosFiltrados = libros.filter { libro ->
+    val librosFiltrados = uiState.libros.filter { libro ->
         val coincideEstado =
-            estadoSeleccionado == "Todos" || libro.estadoLectura == estadoSeleccionado
-        val coincideTexto = textoBusqueda.isBlank() ||
-                libro.titulo.contains(textoBusqueda, ignoreCase = true) ||
-                libro.autor.contains(textoBusqueda, ignoreCase = true)
+            uiState.filtroEstado == "TODOS" || libro.estadoLectura == uiState.filtroEstado
+        val coincideTexto = uiState.textoBusqueda.isBlank() ||
+                libro.titulo.contains(uiState.textoBusqueda, ignoreCase = true) ||
+                libro.autor.contains(uiState.textoBusqueda, ignoreCase = true)
         coincideEstado && coincideTexto
     }
     LazyColumn(
@@ -139,7 +147,7 @@ fun BibliotecaPantalla(
 
                 ) {
                     Text(
-                        text = if (libros.size == 1) "1 libro" else "${libros.size} libros",
+                        text = if (uiState.libros.size == 1) "1 libro" else "${uiState.libros.size} libros",
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
@@ -152,8 +160,8 @@ fun BibliotecaPantalla(
         //Barra de búsqueda
         item {
             OutlinedTextField(
-                value = textoBusqueda,
-                onValueChange = { nuevoTexto -> textoBusqueda = nuevoTexto },
+                value = uiState.textoBusqueda,
+                onValueChange = alCambiarTextoBusqueda,
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text("Buscar libro o autor...") },
                 leadingIcon = {
@@ -180,11 +188,11 @@ fun BibliotecaPantalla(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(end = 16.dp)
             ) {
-                items(filtrosEstado) { estado ->
+                items(filtrosEstado) { (etiqueta, valorEstado) ->
                     FilterChip(
-                        selected = estadoSeleccionado == estado,
-                        onClick = { estadoSeleccionado = estado },
-                        label = { Text(estado) },
+                        selected = uiState.filtroEstado == valorEstado,
+                        onClick = { alCambiarFiltroEstado(valorEstado) },
+                        label = { Text(etiqueta) },
                         shape = RoundedCornerShape(20.dp),
                         border = null,
                         colors = FilterChipDefaults.filterChipColors(
@@ -197,6 +205,7 @@ fun BibliotecaPantalla(
                 }
             }
         }
+
         //Sección de estanterías personalizadas con ItemEstanteria
         item {
             Spacer(modifier = Modifier.height(10.dp))
@@ -250,18 +259,13 @@ fun BibliotecaPantalla(
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column {
-                    listaEstanterias.forEachIndexed { index, estanteria ->
-                        val seleccionada = estanteriaSeleccionada == estanteria.nombre
+                    uiState.estanterias.forEachIndexed { index, estanteriaConLibros ->
+                        val estanteria = estanteriaConLibros.estanteria
+                        val cantidadLibros = estanteriaConLibros.libros.size
+
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(
-                                    if (seleccionada) {
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)
-                                    } else {
-                                        Color.Transparent
-                                    }
-                                )
                                 .clickable {
                                     alAbrirEstanteria(estanteria)
                                 } // En Sprint 3 se conectará al filtrado
@@ -276,7 +280,7 @@ fun BibliotecaPantalla(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = estanteria.icono,
+                                    imageVector = Icons.Outlined.Folder, // FIXME: icono raro
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.secondary,
                                     modifier = Modifier.size(20.dp)
@@ -307,7 +311,7 @@ fun BibliotecaPantalla(
                             }
 
                             Text(
-                                text = "${estanteria.cantidadLibros}",
+                                text = "$cantidadLibros",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -318,7 +322,7 @@ fun BibliotecaPantalla(
                                 modifier = Modifier.size(20.dp)
                             )
                         }
-                        if (index < listaEstanterias.lastIndex) {
+                        if (index < uiState.estanterias.lastIndex) {
 
                             HorizontalDivider(
                                 modifier = Modifier.padding(start = 64.dp),
@@ -350,7 +354,7 @@ fun BibliotecaPantalla(
                 )
             }
         } else {
-            items(librosFiltrados, key = { "libro_${it.id}" }) { libro ->
+            items(librosFiltrados, key = { "libro_${it.idLibro}" }) { libro ->
                 TarjetaLibro(
                     titulo = libro.titulo,
                     autor = libro.autor,
@@ -393,16 +397,11 @@ fun BibliotecaPantalla(
                         if (nombreLimpio.isNotEmpty()) {
                             val editando = estanteriaEnEdicion
                             if (editando == null) {
-                                val nuevoId = (listaEstanterias.maxOfOrNull { it.id } ?: 0) + 1
-                                listaEstanterias.add(
-                                    EstanteriaPrueba(nuevoId, nombreLimpio, 0)
-                                )
+                                alCrearEstanteria(nombreLimpio, "#8D6E63")
                             } else {
-                                val idx = listaEstanterias.indexOfFirst { it.id == editando.id }
-                                if (idx != -1) {
-                                    listaEstanterias[idx] = editando.copy(nombre = nombreLimpio)
-                                }
+                                alActualizarEstanteria(editando.copy(nombre = nombreLimpio))
                             }
+
                             mostrarDialogoEstanteria = false
                         }
                     },
@@ -416,10 +415,7 @@ fun BibliotecaPantalla(
                     if (estanteriaEnEdicion != null) {
                         TextButton(
                             onClick = {
-                                listaEstanterias.removeAll { it.id == estanteriaEnEdicion?.id }
-                                if (estanteriaSeleccionada == estanteriaEnEdicion?.nombre) {
-                                    estanteriaSeleccionada = null
-                                }
+                                estanteriaEnEdicion?.let { alEliminarEstanteria(it) }
                                 mostrarDialogoEstanteria = false
                             }
                         ) {

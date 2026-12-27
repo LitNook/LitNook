@@ -155,6 +155,18 @@ class BibliotecaViewModel (
             )
         }
     }
+
+    /**
+     * Actualiza el nombre o propiedades de una estantería existente en la base de datos local.
+     *
+     * @param estanteria Instancia de [Estanteria] con los cambios aplicados.
+     */
+    fun actualizarEstanteria(estanteria: Estanteria) {
+        if (estanteria.nombre.isBlank()) return
+        viewModelScope.launch {
+            gestor.actualizarEstanteria(estanteria.copy(nombre = estanteria.nombre.trim()))
+        }
+    }
     /**
      * Elimina una estantería personalizada de la base de datos local.
      *

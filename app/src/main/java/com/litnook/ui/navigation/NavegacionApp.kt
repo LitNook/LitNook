@@ -38,6 +38,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.litnook.data.LitNookGestor
+import com.litnook.ui.pantallas.BibliotecaViewModel
 import com.litnook.ui.pantallas.BuscarPantallaViewModel
 import com.litnook.ui.pantallas.DatosPrueba
 import com.litnook.ui.pantallas.DetalleLibroPantalla
@@ -193,15 +194,26 @@ fun NavegacionApp(
                 )
             }
             composable(RutaPrincipal.Biblioteca.ruta) {
-               BibliotecaPantalla(
-                   alAbrirEstanteria = { estanteria ->
-                   controladorNavegacion.navigate("estanteria/${estanteria.id}/${estanteria.nombre}")
-                },
-                   alAbrirLibro = { libro ->
-                       controladorNavegacion.navigate("detalle_libro/${libro.id}")
+                if (factory != null) {
+                    val bibliotecaViewModel: BibliotecaViewModel = viewModel(factory = factory)
+                    val uiState by bibliotecaViewModel.uiState.collectAsState()
 
-                   }
-               )
+                    BibliotecaPantalla(
+                        uiState = uiState,
+                        alCambiarTextoBusqueda = bibliotecaViewModel::actualizarTextoBusqueda,
+                        alCambiarFiltroEstado = bibliotecaViewModel::cambiarFiltroEstado,
+                        alCrearEstanteria = bibliotecaViewModel::crearEstanteria,
+                        alEliminarEstanteria = bibliotecaViewModel::eliminarEstanteria,
+                        alAbrirEstanteria = { estanteria ->
+                            controladorNavegacion.navigate("estanteria/${estanteria.idEstanteria}/${estanteria.nombre}")
+                        },
+                        alAbrirLibro = { libro ->
+                            controladorNavegacion.navigate("detalle_libro/${libro.idLibro}")
+                        }
+                    )
+                } else {
+                    BibliotecaPantalla()
+                }
             }
             composable(RutaPrincipal.Buscar.ruta) {
                 if (factory != null) {
