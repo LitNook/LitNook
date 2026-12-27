@@ -9,7 +9,10 @@ plugins {
 android {
     namespace = "com.litnook"
     compileSdk {
-        version = release(37)
+        version = release(37){
+            minorApiLevel = 1
+        }
+
     }
 
     defaultConfig {
@@ -68,6 +71,7 @@ dependencies {
     // Room DB
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
+    implementation(libs.androidx.ui.graphics)
     ksp(libs.androidx.room.compiler)
 
     // Retrofit (Google Books API)
