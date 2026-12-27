@@ -6,6 +6,20 @@ Aplicación Android nativa y **local-first** para organizar tu biblioteca person
 LitNook es una aplicación que nace de una premisa simple: la búsqueda de un espacio tranquilo, personalizable y bien diseñado, sin menús y funcionalidades innecesarias, que permita gestionar tu biblioteca personal. 
 
 Además, nuestra mascota **Nook** estará presente para acompañarte en las sesiones intensivas y celebrar cuando cumplas tus objetivos lectores. 
+---
+
+<p align="center">
+
+<img width="654" height="578" alt="nook_salute" src="https://github.com/user-attachments/assets/d18530fb-09bf-4110-8656-23d0605daf5a" />
+
+</p>
+
+
+
+<p align="center">
+    <img width="250" alt="Screenshot_20261227_002425_LitNook" src="https://github.com/user-attachments/assets/9bba3194-54aa-4452-bbd3-3b0398890c32" />
+    <img width="250" alt="Screenshot_20261227_002433_LitNook" src="https://github.com/user-attachments/assets/e45776e4-5ee3-4868-9bf5-0a2b18348803" />
+</p>
 
 ---
 ## Funcionalidades principales: 
