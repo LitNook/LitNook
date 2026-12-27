@@ -57,6 +57,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextButton
 import com.litnook.domain.Estanteria
 import com.litnook.domain.Libro
+import com.litnook.util.LibroUtils
 
 
 /**
@@ -364,10 +365,9 @@ fun BibliotecaPantalla(
                     portadaUrl = libro.portadaUrl,
                     paginasLeidas = libro.paginasLeidas,
                     paginasTotales = libro.paginasTotales,
-                    etiquetaEstado = libro.estadoLectura,
+                    etiquetaEstado = LibroUtils.formatearEstadoLectura(libro.estadoLectura),
                     alPulsar = {
                         alAbrirLibro(libro)
-                        // En Sprint 3 Jose abrirá DetalleLibroPantalla
                     }
                 )
             }

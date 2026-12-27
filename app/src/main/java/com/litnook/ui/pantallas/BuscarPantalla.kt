@@ -257,7 +257,7 @@ fun BuscarPantalla(
                                             estadoLectura = Libro.ESTADO_POR_LEER
                                         )
                                         onAgregarLibro(nuevoLibro)
-                                        mensajeAviso = "\"\${nuevoLibro.titulo}\\\" añadido a tu biblioteca."
+                                        mensajeAviso = "\"${nuevoLibro.titulo}\" añadido a tu biblioteca."
                                         tituloManual = ""
                                         autorManual = ""
                                         paginasManual = ""

@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.litnook.ui.theme.LitNookTheme
 import com.litnook.ui.components.MascotaNookView
 import com.litnook.ui.components.TarjetaLibro
+import com.litnook.util.LibroUtils
 
 /**
  * Pantalla principal de Inicio de LitNook ("Refugio personal").
@@ -243,7 +244,7 @@ fun InicioPantalla(
                 portadaUrl = libroActual.portadaUrl,
                 paginasLeidas = libroActual.paginasLeidas,
                 paginasTotales = libroActual.paginasTotales,
-                etiquetaEstado = "Leyendo",
+                etiquetaEstado = LibroUtils.formatearEstadoLectura(libroActual.estadoLectura),
                 alPulsar = { alAbrirLibro(libroActual) }
             )
 
