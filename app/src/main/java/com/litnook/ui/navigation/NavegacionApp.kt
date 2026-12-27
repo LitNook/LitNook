@@ -34,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -42,6 +43,7 @@ import com.litnook.ui.pantallas.BibliotecaViewModel
 import com.litnook.ui.pantallas.BuscarPantallaViewModel
 import com.litnook.ui.pantallas.DatosPrueba
 import com.litnook.ui.pantallas.DetalleLibroPantalla
+import com.litnook.ui.pantallas.DetalleLibroViewModel
 import com.litnook.ui.pantallas.EstanteriaPantalla
 import com.litnook.ui.pantallas.InicioPantalla
 import com.litnook.ui.pantallas.LibroPrueba
@@ -260,13 +262,28 @@ fun NavegacionApp(
 
             composable("detalle_libro/{libroId}") { backStackEntry ->
                 val libroId = backStackEntry.arguments?.getString("libroId")?.toIntOrNull()
-                val libro = DatosPrueba.listaLibros.find { it.id == libroId }
-                    ?: DatosPrueba.listaLibros.first()
 
-                DetalleLibroPantalla(
-                    libro = libro,
-                    alVolver = { controladorNavegacion.popBackStack() }
-                )
+                if (factory != null && libroId != null) {
+                    val detalleLibroViewModel: DetalleLibroViewModel = viewModel(factory = factory)
+                    val uiState by detalleLibroViewModel.uiState.collectAsState()
+                    LaunchedEffect(libroId) {
+                        detalleLibroViewModel.cargarLibro(libroId)
+                    }
+
+                    DetalleLibroPantalla(
+                        uiState = uiState,
+                        alVolver = { controladorNavegacion.popBackStack() },
+                        alActualizarPaginas = detalleLibroViewModel::actualizarPaginasLeidas,
+                        alRegistrarSesion = detalleLibroViewModel::registrarSesionLectura,
+                        alCambiarValoracion = detalleLibroViewModel::actualizarValoracion,
+                        alAlternarEstanteria = detalleLibroViewModel::alternarEstanteria
+                    )
+
+                } else {
+                    DetalleLibroPantalla(
+                        alVolver = { controladorNavegacion.popBackStack() }
+                    )
+                }
             }
 
         }

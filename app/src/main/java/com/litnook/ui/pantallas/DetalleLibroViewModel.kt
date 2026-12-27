@@ -96,7 +96,7 @@ class DetalleLibroViewModel(
      */
     fun actualizarPaginasLeidas(nuevasPaginas: Int) {
         val libroActual = _uiState.value.libro ?: return
-        val paginasValidas = nuevasPaginas.coerceIn(0, maxOf(libroActual.paginasTotales))
+        val paginasValidas = nuevasPaginas.coerceIn(0, maxOf(libroActual.paginasTotales, nuevasPaginas))
 
         val nuevoEstado = when {
             libroActual.paginasTotales in 1..paginasValidas -> Libro.ESTADO_LEIDO
@@ -167,7 +167,7 @@ class DetalleLibroViewModel(
      *
      * @param idEstanteria ID de la estantería a alternar.
      */
-    fun alternarEstatneria(idEstanteria: Int) {
+    fun alternarEstanteria(idEstanteria: Int) {
         val libroActual = _uiState.value.libro ?: return
         val yaAsignado = _uiState.value.idsEstanteriasDelLibro.contains(idEstanteria)
 
@@ -177,6 +177,18 @@ class DetalleLibroViewModel(
             } else {
                 gestor.vincularLibroEstanteria(libroActual.idLibro, idEstanteria)
             }
+        }
+    }
+
+    /**
+     * Actualiza la valoración del libro.
+     */
+    fun actualizarValoracion(nuevaValoracion: Float) {
+        val libroActual = _uiState.value.libro ?: return
+        val valoracionAcotada = nuevaValoracion.coerceIn(0f, 5f)
+
+        viewModelScope.launch {
+            gestor.actualizarLibro(libroActual.copy(valoracion = valoracionAcotada))
         }
     }
 

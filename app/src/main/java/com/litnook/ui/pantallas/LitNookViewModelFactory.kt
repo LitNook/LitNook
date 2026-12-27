@@ -18,6 +18,9 @@ class LitNookViewModelFactory (
             modelClass.isAssignableFrom(BibliotecaViewModel::class.java) -> {
                 BibliotecaViewModel(gestor) as T
             }
+            modelClass.isAssignableFrom(DetalleLibroViewModel::class.java) -> {
+                DetalleLibroViewModel(gestor) as T
+            }
             else -> throw IllegalArgumentException("ViewModel desconocido: ${modelClass.name}")
         }
     }

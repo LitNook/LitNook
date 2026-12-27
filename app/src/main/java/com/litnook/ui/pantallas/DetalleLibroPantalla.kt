@@ -1,6 +1,5 @@
 package com.litnook.ui.pantallas
 
-import android.R
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -62,7 +61,6 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.focus.focusModifier
 
 /**
  * Pantalla de detalle de un libro en LitNook.
@@ -76,23 +74,21 @@ import androidx.compose.ui.focus.focusModifier
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetalleLibroPantalla(
-    libro: LibroPrueba = DatosPrueba.listaLibros.first(),
-    alVolver: () -> Unit = {}
+    uiState: DetalleLibroUiState = DetalleLibroUiState(),
+    alVolver: () -> Unit = {},
+    alActualizarPaginas: (Int) -> Unit = {},
+    alRegistrarSesion: (minutos: Int, paginas: Int) -> Unit = { _, _ -> },
+    alCambiarValoracion: (Float) -> Unit = {},
+    alAlternarEstanteria: (Int) -> Unit = {}
 ) {
-    var estadoActual by remember { mutableStateOf(libro.estadoLectura) }
-    val estadosDisponibles = listOf("Leyendo", "Por leer", "Leídos", "Quiero leer")
-    var paginasLeidas by remember { mutableStateOf(libro.paginasLeidas) }
+    val libro = uiState.libro
+
 
     //Barra progreso
     var mostrarDialogoProgreso by remember { mutableStateOf(false) }
-    var inputPaginas by remember { mutableStateOf(paginasLeidas.toString()) }
+    var inputPaginas by remember { mutableStateOf("") }
     var inputMinutos by remember { mutableStateOf("") }
     var errorProgreso by remember { mutableStateOf<String?>(null) }
-    //Estrellas valoración
-    var valoracion by remember { mutableStateOf(4) }
-    var estanteriasSeleccionadas by remember { mutableStateOf(setOf("Favoritos")) }
-    val estanteriasDisponibles = DatosPrueba.listaEstanterias.map { it.nombre }
-
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -121,6 +117,28 @@ fun DetalleLibroPantalla(
             )
         }
     ) { paddingInterno ->
+
+        // Mensaje añadido mientras que carga el libro
+        if (libro == null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingInterno),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (uiState.cargando) "Cargando libro..." else "Libro no encontrado.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            return@Scaffold
+        }
+
+        val paginasLeidas = libro.paginasLeidas
+        val valoracionActual =
+            libro.valoracion.toInt() // temporal mientras las estrellas de la pantalla sean de 1 a 5
+
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -144,7 +162,7 @@ fun DetalleLibroPantalla(
                             .background(MaterialTheme.colorScheme.surfaceVariant),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (libro.portadaUrl.isNotBlank()) {
+                        if (!libro.portadaUrl.isNullOrBlank()) {
                             AsyncImage(
                                 model = libro.portadaUrl,
                                 contentDescription = "Portada de ${libro.titulo}",
@@ -208,7 +226,10 @@ fun DetalleLibroPantalla(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                    border = BorderStroke(
+                        0.5.dp,
+                        MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                    )
 
                 ) {
                     Column(
@@ -272,8 +293,13 @@ fun DetalleLibroPantalla(
                                 }
                                 Button(
                                     onClick = {
-                                        paginasLeidas =
+                                        val nuevas = if (libro.paginasTotales > 0) {
                                             (paginasLeidas + 15).coerceAtMost(libro.paginasTotales)
+                                        } else {
+                                            paginasLeidas + 15
+                                        }
+
+                                        alActualizarPaginas(nuevas)
                                     },
                                     shape = RoundedCornerShape(12.dp),
                                     contentPadding = PaddingValues(
@@ -303,7 +329,10 @@ fun DetalleLibroPantalla(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                    border = BorderStroke(
+                        0.5.dp,
+                        MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                    )
                 ) {
                     Column(
                         modifier = Modifier
@@ -323,7 +352,7 @@ fun DetalleLibroPantalla(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "$valoracion/5",
+                                text = "${valoracionActual}/5",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.tertiary
@@ -336,17 +365,17 @@ fun DetalleLibroPantalla(
                         ) {
                             for (estrella in 1..5) {
                                 IconButton(
-                                    onClick = { valoracion = estrella },
+                                    onClick = { alCambiarValoracion(estrella.toFloat()) },
                                     modifier = Modifier.size(40.dp)
                                 ) {
                                     Icon(
-                                        imageVector = if (estrella <= valoracion) {
+                                        imageVector = if (estrella <= valoracionActual) {
                                             Icons.Rounded.Star
                                         } else {
                                             Icons.Outlined.StarOutline
                                         },
                                         contentDescription = "Valorar con $estrella estrellas",
-                                        tint = if (estrella <= valoracion) {
+                                        tint = if (estrella <= valoracionActual) {
                                             MaterialTheme.colorScheme.tertiary
                                         } else {
                                             MaterialTheme.colorScheme.secondary.copy(
@@ -370,7 +399,10 @@ fun DetalleLibroPantalla(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                    border = BorderStroke(
+                        0.5.dp,
+                        MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                    )
                 ) {
                     Column(
                         modifier = Modifier
@@ -384,120 +416,132 @@ fun DetalleLibroPantalla(
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(estanteriasDisponibles) { nombre ->
-                                val seleccionada = estanteriasSeleccionadas.contains(nombre)
-                                FilterChip(
-                                    selected = seleccionada,
-                                    onClick = {
-                                        estanteriasSeleccionadas = if (seleccionada) {
-                                            estanteriasSeleccionadas - nombre
-                                        } else {
-                                            estanteriasSeleccionadas + nombre
-                                        }
-                                    },
-                                    label = { Text(nombre) },
-                                    shape = RoundedCornerShape(50),
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-                                    ),
-                                    border = FilterChipDefaults.filterChipBorder(
-                                        enabled = true,
+
+                        if (uiState.todasLasEstanterias.isEmpty()) {
+                            Text(
+                                text = "Aún no tienes estanterías creadas.",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        } else {
+
+
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(
+                                    items = uiState.todasLasEstanterias,
+                                    key = { it.idEstanteria }
+                                ) { estanteria ->
+                                    val seleccionada = uiState.idsEstanteriasDelLibro.contains(estanteria.idEstanteria)
+                                    FilterChip(
                                         selected = seleccionada,
-                                        borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                                        onClick = { alAlternarEstanteria(estanteria.idEstanteria) },
+                                        label = { Text(estanteria.nombre) },
+                                        shape = RoundedCornerShape(50),
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                                        ),
+                                        border = FilterChipDefaults.filterChipBorder(
+                                            enabled = true,
+                                            selected = seleccionada,
+                                            borderColor = MaterialTheme.colorScheme.outline.copy(
+                                                alpha = 0.4f
+                                            )
+                                        )
                                     )
-                                )
+                                }
                             }
                         }
                     }
                 }
             }
         }
-        //Dialogo para añadir páginas
-                if (mostrarDialogoProgreso) {
-                    AlertDialog(
-                        onDismissRequest = { mostrarDialogoProgreso = false },
-                        title = {
-                            Text(
-                                text = "Registrar progreso",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        },
-                        text = {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                val paginasRestantes =
-                                    (libro.paginasTotales - paginasLeidas).coerceAtLeast(0)
-                                OutlinedTextField(
-                                    value = inputPaginas,
-                                    onValueChange = {
-                                        inputPaginas = it.filter { c -> c.isDigit() }
-                                        errorProgreso = null
-                                    },
-                                    label = { Text("Páginas leídas hoy (quedan $paginasRestantes)") },
-                                    singleLine = true,
-                                    isError = errorProgreso != null,
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
+        //Diálogo para añadir páginas
+        if (mostrarDialogoProgreso) {
+            AlertDialog(
+                onDismissRequest = { mostrarDialogoProgreso = false },
+                title = {
+                    Text(
+                        text = "Registrar progreso",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        val paginasRestantes =
+                            (libro.paginasTotales - paginasLeidas).coerceAtLeast(0)
+                        OutlinedTextField(
+                            value = inputPaginas,
+                            onValueChange = {
+                                inputPaginas = it.filter { c -> c.isDigit() }
+                                errorProgreso = null
+                            },
+                            label = { Text("Páginas leídas hoy (quedan $paginasRestantes)") },
+                            singleLine = true,
+                            isError = errorProgreso != null,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
 
-                                OutlinedTextField(
-                                    value = inputMinutos,
-                                    onValueChange = {
-                                        inputMinutos = it.filter { c -> c.isDigit() }
-                                    },
-                                    label = { Text("Minutos leídos (opcional)") },
-                                    singleLine = true,
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                if (errorProgreso != null) {
-                                    Text(
-                                        text = errorProgreso ?: "",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.error
-                                    )
+                        OutlinedTextField(
+                            value = inputMinutos,
+                            onValueChange = {
+                                inputMinutos = it.filter { c -> c.isDigit() }
+                            },
+                            label = { Text("Minutos leídos (opcional)") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        if (errorProgreso != null) {
+                            Text(
+                                text = errorProgreso ?: "",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            val paginasNuevas = inputPaginas.toIntOrNull()
+                            val minutosNuevos = inputMinutos.toIntOrNull() ?: 0
+                            val totalResultante = paginasLeidas + (paginasNuevas ?: 0)
+
+                            when {
+                                paginasNuevas == null || paginasNuevas <= 0 -> {
+                                    errorProgreso = "Introduce un número mayor que 0"
+                                }
+
+                                libro.paginasTotales in 1..<totalResultante -> {
+                                    errorProgreso =
+                                        "Supera el total. Solo quedan ${libro.paginasTotales - paginasLeidas} págs."
+                                }
+
+                                else -> {
+                                    alRegistrarSesion(minutosNuevos, paginasNuevas)
+                                    mostrarDialogoProgreso = false
                                 }
                             }
                         },
-                        confirmButton = {
-                            Button(
-                                onClick = {
-                                    val paginasNuevas = inputPaginas.toIntOrNull()
-                                    val totalResultante = paginasLeidas + (paginasNuevas ?: 0)
-                                    when {
-                                        paginasNuevas == null || paginasNuevas <= 0 -> {
-                                            errorProgreso = "Introduce un número mayor que 0"
-                                        }
-
-                                        totalResultante > libro.paginasTotales -> {
-                                            errorProgreso =
-                                                "Supera el total. Solo quedan ${libro.paginasTotales - paginasLeidas} págs."
-                                        }
-
-                                        else -> {
-                                            paginasLeidas = totalResultante
-                                            mostrarDialogoProgreso = false
-                                        }
-                                    }
-                                },
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Text("Guardar")
-                            }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { mostrarDialogoProgreso = false }) {
-                                Text("Cancelar")
-                            }
-                        }
-                    )
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Guardar")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { mostrarDialogoProgreso = false }) {
+                        Text("Cancelar")
+                    }
                 }
-            }
+            )
         }
-
+    }
+}
 
 
 @Preview(showBackground = true, name = "Detalle - Modo Claro")
