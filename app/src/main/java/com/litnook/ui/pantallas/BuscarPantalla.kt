@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -39,10 +40,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.litnook.R
+import com.litnook.domain.Libro
 import com.litnook.ui.components.TarjetaLibro
 import com.litnook.ui.theme.LitNookTheme
 
@@ -59,10 +62,13 @@ import com.litnook.ui.theme.LitNookTheme
  */
 @Composable
 fun BuscarPantalla(
-    catalogoSimulado: List<LibroPrueba> = DatosPrueba.listaLibros
+    uiState: BuscarUiState,
+    onConsultaChange: (String) -> Unit,
+    onBuscarClick: () -> Unit,
+    onAgregarLibro: (Libro) -> Unit,
+    onEscanearClick: () -> Unit,
+    onLimpiarError: () -> Unit = {}
 ) {
-    //Estados de búsqueda
-    var consulta by remember { mutableStateOf("") }
 
     //Estados para el formulario de alta manual por riesgo
     var mostrarAltaManual by remember { mutableStateOf(false) }
@@ -71,15 +77,13 @@ fun BuscarPantalla(
     var paginasManual by remember { mutableStateOf("") }
     var mensajeAviso by remember { mutableStateOf<String?>(null) }
 
-    //Simulamos los resultados de búsqueda sobre la lista mock
-    val resultados = if (consulta.isBlank()) {
-        catalogoSimulado
+
+    val listaAMostrar = if (uiState.consulta.isBlank()) {
+        uiState.sugerencias
     } else {
-        catalogoSimulado.filter { libro ->
-            libro.titulo.contains(consulta, ignoreCase = true) ||
-                    libro.autor.contains(consulta, ignoreCase = true)
-        }
+        uiState.resultados
     }
+
 
     LazyColumn(
         modifier = Modifier
@@ -111,8 +115,8 @@ fun BuscarPantalla(
         //Barra de búsqueda
         item {
             OutlinedTextField(
-                value = consulta,
-                onValueChange = { nuevoTexto -> consulta = nuevoTexto },
+                value = uiState.consulta,
+                onValueChange = onConsultaChange,
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text("Título, autor o ISBN...") },
                 leadingIcon = {
@@ -122,7 +126,9 @@ fun BuscarPantalla(
                     )
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(24.dp)
+                shape = RoundedCornerShape(24.dp),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { onBuscarClick() })
             )
         }
 
@@ -133,9 +139,7 @@ fun BuscarPantalla(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedButton(
-                    onClick = {
-                        mensajeAviso = "El escáner de ISBN con cámara se conectará en el próximo sprint."
-                    },
+                    onClick = onEscanearClick,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp)
                 ) {
@@ -163,7 +167,8 @@ fun BuscarPantalla(
         }
 
         //Mensaje temporal de feedback (solo visual para el prototipo)
-        if (!mensajeAviso.isNullOrBlank()) {
+        val avisoActual = uiState.error ?: mensajeAviso
+        if (!avisoActual.isNullOrBlank()) {
             item {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
@@ -171,7 +176,7 @@ fun BuscarPantalla(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = mensajeAviso ?: "",
+                        text = avisoActual,
                         modifier = Modifier.padding(12.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -240,7 +245,15 @@ fun BuscarPantalla(
                                     if (tituloManual.isBlank() || autorManual.isBlank()) {
                                         mensajeAviso = "Introduce al menos título y autor para guardar."
                                     } else {
-                                        mensajeAviso = "Simulación: \"$tituloManual\" listo para guardarse en Room."
+                                        val nuevoLibro = Libro(
+                                            titulo = tituloManual.trim(),
+                                            autor = autorManual.trim(),
+                                            paginasTotales = paginasManual.toIntOrNull() ?: 0,
+                                            paginasLeidas = 0,
+                                            estadoLectura = Libro.ESTADO_POR_LEER
+                                        )
+                                        onAgregarLibro(nuevoLibro)
+                                        mensajeAviso = "\"\${nuevoLibro.titulo}\\\" añadido a tu biblioteca."
                                         tituloManual = ""
                                         autorManual = ""
                                         paginasManual = ""
@@ -262,24 +275,24 @@ fun BuscarPantalla(
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = if (consulta.isBlank()) "Sugerencias" else "Resultados (${resultados.size})",
+                text = if (uiState.consulta.isBlank()) "Sugerencias" else "Resultados (${listaAMostrar.size})",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onBackground
             )
         }
 
-        if (resultados.isEmpty()) {
+        if (listaAMostrar.isEmpty()) {
             item {
                 Text(
-                    text = "No se encontraron libros para \"$consulta\". Puedes añadirlo con el botón Alta manual.",
+                    text = "No se encontraron libros para \"${uiState.consulta}\". Puedes añadirlo con el botón Alta manual.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.padding(vertical = 16.dp)
                 )
             }
         } else {
-            items(resultados, key = { "buscar_${it.id}" }) { libro ->
+            items(listaAMostrar, key = { "buscar_${it.idLibro}" }) { libro ->
                 TarjetaLibro(
                     titulo = libro.titulo,
                     autor = libro.autor,
@@ -306,7 +319,13 @@ fun BuscarPantalla(
 private fun VistaPreviaBuscar() {
     LitNookTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
-            BuscarPantalla()
+            BuscarPantalla(
+                uiState = BuscarUiState(),
+                onConsultaChange = {},
+                onBuscarClick = {},
+                onAgregarLibro = {},
+                onEscanearClick = {}
+            )
         }
     }
 }
