@@ -45,6 +45,7 @@ import com.litnook.ui.pantallas.DatosPrueba
 import com.litnook.ui.pantallas.DetalleLibroPantalla
 import com.litnook.ui.pantallas.DetalleLibroViewModel
 import com.litnook.ui.pantallas.EstanteriaPantalla
+import com.litnook.ui.pantallas.EstanteriaViewModel
 import com.litnook.ui.pantallas.InicioPantalla
 import com.litnook.ui.pantallas.LibroPrueba
 import com.litnook.ui.pantallas.LitNookViewModelFactory
@@ -251,13 +252,31 @@ fun NavegacionApp(
             }
 
             composable("estanteria/{id}/{nombre}") { backStackEntry ->
+                val estanteriaId = backStackEntry.arguments?.getString("id")?.toIntOrNull()
                 val nombre = backStackEntry.arguments?.getString("nombre") ?: "Estantería"
-                EstanteriaPantalla(
-                    nombreEstanteria = nombre,
-                    //Deberá conectar con base de datos
-                    libros = DatosPrueba.listaLibros,
-                    alVolver = { controladorNavegacion.popBackStack() }
-                )
+
+                if (factory != null && estanteriaId != null) {
+                    val estanteriaViewModel: EstanteriaViewModel = viewModel(factory = factory)
+                    val uiState by estanteriaViewModel.uiState.collectAsState()
+
+                    LaunchedEffect(estanteriaId) {
+                        estanteriaViewModel.cargarEstanteria(estanteriaId, nombre)
+                    }
+
+                    EstanteriaPantalla(
+                        uiState = uiState,
+                        alVolver = { controladorNavegacion.popBackStack() },
+                        alPulsarLibro = { libro ->
+                            controladorNavegacion.navigate("detalle_libro/${libro.idLibro}")
+                        },
+                        alAlternarLibro = estanteriaViewModel::alternarLibroEnEstanteria
+                    )
+
+                } else {
+                    EstanteriaPantalla (
+                        alVolver = { controladorNavegacion.popBackStack() }
+                    )
+                }
             }
 
             composable("detalle_libro/{libroId}") { backStackEntry ->
