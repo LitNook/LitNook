@@ -284,13 +284,66 @@ fun HabitosPantalla() {
                                 MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
                             )
                         ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp, vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Flag,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.tertiary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
                             Text(
-                                text = "No tienes retos activos. Pulsa + Nuevo para crear tu primera meta.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(16.dp)
+                                text = "Aún no tienes retos",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
+                            Text(
+                                text = "Crea una meta semanal, mensual o anual para seguir tu progreso.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Button(
+                                onClick = {
+                                    retoEnEdicion = null
+                                    tituloRetoInput = ""
+                                    periodoRetoInput = "Mensual"
+                                    tipoMetaRetoInput = "Libros"
+                                    objetivoRetoInput = ""
+                                    errorReto = null
+                                    mostrarDialogoReto = true
+                                },
+                                shape = RoundedCornerShape(50),
+                                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Add,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Crear mi primer reto",
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            }
                         }
+                    }
                     } else {
                         listaRetos.forEach { reto ->
                             val unidad = reto.tipoMeta.lowercase()
@@ -1041,6 +1094,7 @@ private fun TarjetaActividadSemanal(
                             }
                         }
                     }
+
                 }
             }
 
@@ -1095,6 +1149,25 @@ private fun TarjetaActividadSemanal(
                     }
                 }
             }
+        }
+        val mediaSemanal = totalSemana / dias.size
+        val mejorDiaNombre = listOf(
+            "lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"
+        )[datos.indexOf(maximo).coerceAtLeast(0)]
+        val unidadCorta = if (mostrarPaginas) "págs/día" else "min/día"
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+        ) {
+            Text(
+                text = "Tu mejor día fue el $mejorDiaNombre · Media de $mediaSemanal $unidadCorta",
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }
