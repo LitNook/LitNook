@@ -71,7 +71,16 @@ import androidx.compose.ui.graphics.graphicsLayer
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.text.input.KeyboardType
 
 /**
  * Pantalla de Hábitos y Retos de lectura de LitNook.
@@ -79,9 +88,50 @@ import androidx.compose.foundation.layout.fillMaxHeight
  * Incluye un selector tipo píldora para alternar entre las estadísticas/retos
  * de lectura y el temporizador de estudio con Nook.
  */
+
+//Datos ficticios
+private data class RetoLecturaPrueba(
+    val id: Int,
+    val titulo: String,
+    val periodo: String,    // "Anual", "Mensual", "Semanal", "Libre"
+    val tipoMeta: String,   // "Libros", "Páginas", "Minutos"
+    val actual: Int,
+    val objetivo: Int
+)
 @Composable
 fun HabitosPantalla() {
     var modoSeleccionado by remember { mutableStateOf("Lectura") }
+
+    // Lista dinámica de retos en memoria (luego se conectará al Flow de Room)
+    val listaRetos = remember {
+        mutableStateListOf(
+            RetoLecturaPrueba(
+                id = 1,
+                titulo = "Reto anual 2026",
+                periodo = "Anual",
+                tipoMeta = "Libros",
+                actual = 12,
+                objetivo = 24
+            ),
+            RetoLecturaPrueba(
+                id = 2,
+                titulo = "Meta mensual de diciembre",
+                periodo = "Mensual",
+                tipoMeta = "Páginas",
+                actual = 252,
+                objetivo = 400
+            )
+        )
+    }
+
+    // Estados del diálogo para crear / editar / eliminar retos
+    var mostrarDialogoReto by remember { mutableStateOf(false) }
+    var retoEnEdicion by remember { mutableStateOf<RetoLecturaPrueba?>(null) }
+    var tituloRetoInput by remember { mutableStateOf("") }
+    var periodoRetoInput by remember { mutableStateOf("Mensual") }
+    var tipoMetaRetoInput by remember { mutableStateOf("Libros") }
+    var objetivoRetoInput by remember { mutableStateOf("") }
+    var errorReto by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(
         modifier = Modifier
@@ -160,6 +210,98 @@ fun HabitosPantalla() {
             item {
                 TarjetaActividadSemanal()
             }
+
+            //Retos por usuario
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Tus retos",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+
+                        // Píldora "+ Nuevo" igual que en BibliotecaPantalla
+                        Surface(
+                            onClick = {
+                                retoEnEdicion = null
+                                tituloRetoInput = ""
+                                periodoRetoInput = "Mensual"
+                                tipoMetaRetoInput = "Libros"
+                                objetivoRetoInput = ""
+                                errorReto = null
+                                mostrarDialogoReto = true
+                            },
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.surfaceVariant
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Add,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "Nuevo",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+
+                    if (listaRetos.isEmpty()) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surface
+                            ),
+                            border = BorderStroke(
+                                0.6.dp,
+                                MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                            )
+                        ) {
+                            Text(
+                                text = "No tienes retos activos. Pulsa + Nuevo para crear tu primera meta.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        }
+                    } else {
+                        listaRetos.forEach { reto ->
+                            val unidad = reto.tipoMeta.lowercase()
+                            TarjetaRetoLectura(
+                                titulo = reto.titulo,
+                                subtitulo = "${reto.periodo} · ${reto.actual} de ${reto.objetivo} $unidad",
+                                actual = reto.actual,
+                                objetivo = reto.objetivo,
+                                modifier = Modifier.clickable {
+                                    retoEnEdicion = reto
+                                    tituloRetoInput = reto.titulo
+                                    periodoRetoInput = reto.periodo
+                                    tipoMetaRetoInput = reto.tipoMeta
+                                    objetivoRetoInput = reto.objetivo.toString()
+                                    errorReto = null
+                                    mostrarDialogoReto = true
+                                }
+                            )
+                        }
+                    }
+                }
+            }
         } else {
             //Modo temporizador
             item {
@@ -167,6 +309,173 @@ fun HabitosPantalla() {
             }
         }
 
+    }
+    if (mostrarDialogoReto) {
+        val periodos = listOf("Anual", "Mensual", "Semanal", "Libre")
+        val tiposMeta = listOf("Libros", "Páginas", "Minutos")
+
+        AlertDialog(
+            onDismissRequest = { mostrarDialogoReto = false },
+            title = {
+                Text(
+                    text = if (retoEnEdicion == null) "Nuevo reto" else "Editar reto",
+                    style = MaterialTheme.typography.titleMedium
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = tituloRetoInput,
+                        onValueChange = {
+                            tituloRetoInput = it
+                            errorReto = null
+                        },
+                        label = { Text("Título del reto") },
+                        placeholder = { Text("Ej. Leer 3 clásicos este mes") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "Período",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(periodos) { periodo ->
+                                FilterChip(
+                                    selected = periodoRetoInput == periodo,
+                                    onClick = { periodoRetoInput = periodo },
+                                    label = { Text(periodo) },
+                                    shape = RoundedCornerShape(20.dp),
+                                    border = null,
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                        labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                )
+                            }
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "Tipo de meta",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(tiposMeta) { tipo ->
+                                FilterChip(
+                                    selected = tipoMetaRetoInput == tipo,
+                                    onClick = { tipoMetaRetoInput = tipo },
+                                    label = { Text(tipo) },
+                                    shape = RoundedCornerShape(20.dp),
+                                    border = null,
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                        labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                )
+                            }
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = objetivoRetoInput,
+                        onValueChange = {
+                            objetivoRetoInput = it.filter { c -> c.isDigit() }
+                            errorReto = null
+                        },
+                        label = { Text("Objetivo (${tipoMetaRetoInput.lowercase()})") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    if (errorReto != null) {
+                        Text(
+                            text = errorReto ?: "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val tituloLimpio = tituloRetoInput.trim()
+                        val objetivoNum = objetivoRetoInput.toIntOrNull()
+                        when {
+                            tituloLimpio.isEmpty() -> {
+                                errorReto = "Escribe un título para el reto."
+                            }
+                            objetivoNum == null || objetivoNum <= 0 -> {
+                                errorReto = "El objetivo debe ser mayor que 0."
+                            }
+                            else -> {
+                                val editando = retoEnEdicion
+                                if (editando == null) {
+                                    val nuevoId = (listaRetos.maxOfOrNull { it.id } ?: 0) + 1
+                                    listaRetos.add(
+                                        RetoLecturaPrueba(
+                                            id = nuevoId,
+                                            titulo = tituloLimpio,
+                                            periodo = periodoRetoInput,
+                                            tipoMeta = tipoMetaRetoInput,
+                                            actual = 0,
+                                            objetivo = objetivoNum
+                                        )
+                                    )
+                                } else {
+                                    val idx = listaRetos.indexOfFirst { it.id == editando.id }
+                                    if (idx != -1) {
+                                        listaRetos[idx] = editando.copy(
+                                            titulo = tituloLimpio,
+                                            periodo = periodoRetoInput,
+                                            tipoMeta = tipoMetaRetoInput,
+                                            objetivo = objetivoNum
+                                        )
+                                    }
+                                }
+                                mostrarDialogoReto = false
+                            }
+                        }
+                    },
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Guardar")
+                }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (retoEnEdicion != null) {
+                        TextButton(
+                            onClick = {
+                                listaRetos.removeAll { it.id == retoEnEdicion?.id }
+                                mostrarDialogoReto = false
+                            }
+                        ) {
+                            Text(
+                                text = "Eliminar",
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                    TextButton(onClick = { mostrarDialogoReto = false }) {
+                        Text("Cancelar")
+                    }
+                }
+            }
+        )
     }
 }
 
@@ -228,6 +537,7 @@ private fun SelectorModoLecturaEstudio(
         }
     }
 }
+//Tarjeta modo estudio
 @Composable
 private fun TarjetaTemporizadorEnfoque(
     modifier: Modifier = Modifier
@@ -753,6 +1063,83 @@ private fun TarjetaActividadSemanal(
                     }
                 }
             }
+        }
+    }
+}
+//Retos de lectura
+@Composable
+private fun TarjetaRetoLectura(
+    titulo: String,
+    subtitulo: String,
+    actual: Int,
+    objetivo: Int,
+    modifier: Modifier = Modifier
+) {
+    val progreso = if (objetivo > 0) {
+        (actual.toFloat() / objetivo.toFloat()).coerceIn(0f, 1f)
+    } else 0f
+    val porcentaje = (progreso * 100).toInt()
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        border = BorderStroke(
+            0.6.dp,
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = titulo,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = subtitulo,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
+                ) {
+                    Text(
+                        text = "$porcentaje%",
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            LinearProgressIndicator(
+                progress = { progreso },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(50)),
+                color = MaterialTheme.colorScheme.tertiary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                strokeCap = StrokeCap.Round
+            )
         }
     }
 }
