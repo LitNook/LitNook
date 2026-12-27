@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -292,7 +293,10 @@ fun BuscarPantalla(
                 )
             }
         } else {
-            items(listaAMostrar, key = { "buscar_${it.idLibro}" }) { libro ->
+            itemsIndexed(
+                items = listaAMostrar,
+                key = { index, libro -> "buscar_${libro.googleBookId ?: libro.isbn}_$index" }
+            ) { _, libro ->
                 TarjetaLibro(
                     titulo = libro.titulo,
                     autor = libro.autor,
@@ -301,7 +305,8 @@ fun BuscarPantalla(
                     paginasTotales = libro.paginasTotales,
                     etiquetaEstado = "Disponible",
                     alPulsar = {
-                        mensajeAviso = "Simulación: \"${libro.titulo}\" seleccionado para añadir."
+                        onAgregarLibro(libro)
+                        mensajeAviso = "\"${libro.titulo}\" añadido a tu biblioteca."
                     }
                 )
             }

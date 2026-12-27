@@ -1,6 +1,5 @@
 package com.litnook.ui.navigation
 
-import android.R
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -28,7 +27,6 @@ import com.litnook.ui.pantallas.BibliotecaPantalla
 import com.litnook.ui.pantallas.BuscarPantalla
 import com.litnook.ui.theme.LitNookTheme
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,12 +34,17 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.litnook.data.LitNookGestor
+import com.litnook.ui.pantallas.BuscarPantallaViewModel
 import com.litnook.ui.pantallas.DatosPrueba
 import com.litnook.ui.pantallas.DetalleLibroPantalla
 import com.litnook.ui.pantallas.EstanteriaPantalla
 import com.litnook.ui.pantallas.InicioPantalla
 import com.litnook.ui.pantallas.LibroPrueba
+import com.litnook.ui.pantallas.LitNookViewModelFactory
 import dev.chrisbanes.haze.HazeDefaults
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
@@ -54,7 +57,7 @@ import dev.chrisbanes.haze.hazeChild
  */
 @Composable
 fun NavegacionApp(
-
+    gestor: LitNookGestor? = null,
     //Cambiar modo oscuro o claro pantalla principal
     modoOscuro: Boolean = false,
     alCambiarTema: () -> Unit = {},
@@ -68,6 +71,9 @@ fun NavegacionApp(
     val entradaActual by controladorNavegacion.currentBackStackEntryAsState()
     val rutaActual = entradaActual?.destination?.route
     val hazeState = remember { HazeState() }
+    val factory  = remember(gestor) {
+        gestor?.let { LitNookViewModelFactory(it) }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -198,7 +204,30 @@ fun NavegacionApp(
                )
             }
             composable(RutaPrincipal.Buscar.ruta) {
-                BuscarPantalla()
+                if (factory != null) {
+                    val buscarPantallaViewModel: BuscarPantallaViewModel =
+                        viewModel(factory = factory)
+                    val uiState by buscarPantallaViewModel.uiState.collectAsState()
+
+                    BuscarPantalla(
+                        uiState = uiState,
+                        onConsultaChange = buscarPantallaViewModel::onConsultaChange,
+                        onBuscarClick = buscarPantallaViewModel::buscarLibros,
+                        onAgregarLibro = buscarPantallaViewModel::agregarLibro,
+                        onEscanearClick = {
+                            // navegar a pantalla del escáner ISBN
+                        },
+                        onLimpiarError = buscarPantallaViewModel::limpiarError
+                    )
+                } else {
+                    BuscarPantalla(
+                        uiState = com.litnook.ui.pantallas.BuscarUiState(),
+                        onConsultaChange = {},
+                        onBuscarClick = {},
+                        onAgregarLibro = {},
+                        onEscanearClick = {}
+                    )
+                }
             }
             composable(RutaPrincipal.Habitos.ruta) {
                 PantallaProvisional(nombre = "Hábitos y Retos de Lectura")

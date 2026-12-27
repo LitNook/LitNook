@@ -1,0 +1,23 @@
+package com.litnook.ui.pantallas
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.litnook.data.LitNookGestor
+
+
+class LitNookViewModelFactory (
+    private val gestor: LitNookGestor
+): ViewModelProvider.Factory {
+
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        return when {
+            modelClass.isAssignableFrom(BuscarPantallaViewModel::class.java) -> {
+                BuscarPantallaViewModel(gestor) as T
+            }
+
+            // Conectar las demás pantallas
+            else -> throw IllegalArgumentException("ViewModel desconocido: ${modelClass.name}")
+        }
+    }
+}

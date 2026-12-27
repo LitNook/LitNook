@@ -59,7 +59,7 @@ class BuscarPantallaViewModel(
      * Si la consulta corresponde a un ISBN-10 o ISBN-13 válido (comprobado mediante [IsbnUtils]),
      * consulta directamente por ISBN; en caso contrario, realiza una búsqueda textual libre.
      */
-    fun bucarLibros() {
+    fun buscarLibros() {
         val consulta = _uiState.value.consulta.trim()
 
         if (consulta.isBlank()) return
