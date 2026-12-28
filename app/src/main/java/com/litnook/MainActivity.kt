@@ -9,10 +9,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.lifecycleScope
 import com.litnook.data.LitNookGestor
+import com.litnook.data.local.DatosDemo
 import com.litnook.data.local.LitNookDatabase
 import com.litnook.ui.navigation.NavegacionApp
 import com.litnook.ui.theme.LitNookTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -27,6 +30,11 @@ class MainActivity : ComponentActivity() {
             mascotaDao = database.mascotaDao(),
             retoDao = database.retoDao()
         )
+
+        // Temporal para tener datos de prueba en la base de datos
+        lifecycleScope.launch {
+            DatosDemo.cargarSiVacia(gestor)
+        }
 
         setContent {
             val temaSistema = isSystemInDarkTheme() //Detecta de que tema está el movil al inciar
