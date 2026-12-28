@@ -1,4 +1,4 @@
-package com.litnook.ui.pantallas
+package com.litnook.ui.screens
 
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
@@ -36,7 +36,6 @@ import com.litnook.ui.theme.LitNookTheme
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -151,7 +150,6 @@ fun HabitosPantalla() {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
             .padding(horizontal = 16.dp),
         contentPadding = PaddingValues(top = 12.dp, bottom = 110.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)

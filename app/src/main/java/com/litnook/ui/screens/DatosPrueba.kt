@@ -1,6 +1,5 @@
-package com.litnook.ui.pantallas
+package com.litnook.ui.screens
 
-import android.graphics.drawable.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Favorite

@@ -1,4 +1,4 @@
-package com.litnook.ui.pantallas
+package com.litnook.ui.screens
 
 
 import android.content.res.Configuration

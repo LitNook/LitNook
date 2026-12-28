@@ -1,4 +1,4 @@
-package com.litnook.ui.pantallas
+package com.litnook.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
