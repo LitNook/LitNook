@@ -1,6 +1,5 @@
 package com.litnook.ui.pantallas
 
-import android.R
 import androidx.compose.foundation.border
 import android.content.res.Configuration
 import androidx.compose.foundation.background
@@ -38,6 +37,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -45,28 +48,36 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import coil.compose.AsyncImage
+import com.litnook.domain.Libro
 import com.litnook.ui.theme.LitNookTheme
 
 /**
  * Pantalla reutilizable que muestra los libros de una estantería concreta.
+ * @param uiState Estado actual de la estantería (nombre, libros incluidos y catálogo completo).
+ * @param alVolver Callback que se ejecuta al pulsar el botón de retroceso en la barra superior.
+ * @param alPulsarLibro Callback invocado al tocar un libro de la balda para abrir su detalle.
+ * @param alAlternarLibro Callback para vincular o desvincular un libro de esta estantería por su ID.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EstanteriaPantalla(
-    nombreEstanteria: String = "Favoritos",
-    libros: List<LibroPrueba> = DatosPrueba.listaLibros,
+    uiState: EstanteriaUiState = EstanteriaUiState(nombreEstanteria = "Favoritos"),
+    alAlternarLibro: (Int) -> Unit = {},
     alVolver: () -> Unit = {},
-    alPulsarLibro: (LibroPrueba) -> Unit = {}
+    alPulsarLibro: (Libro) -> Unit = {}
 
 ) {
-    val filas = libros.chunked(3)
+    val filas = uiState.librosEnEstanteria.chunked(3)
+
+    // para implementar añadir y quitar desde la propia estantería
+    var mostrarDialogoGestionar by remember { mutableStateOf(false) }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = nombreEstanteria,
+                        text = uiState.nombreEstanteria.ifBlank { "Estantería" },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground
@@ -93,7 +104,7 @@ fun EstanteriaPantalla(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(top = 16.dp, bottom = 32.dp),
+            contentPadding = PaddingValues(top = 16.dp, bottom = 100.dp),
             verticalArrangement = Arrangement.spacedBy(28.dp)
         ) {
             if (filas.isEmpty()) {
@@ -120,7 +131,7 @@ fun EstanteriaPantalla(
                             verticalAlignment = Alignment.Bottom
                         ) {
                             librosEnBalda.forEach { libro ->
-                                val altura: Dp = when (libro.id % 3) {
+                                val altura: Dp = when (libro.idLibro % 3) {
                                     0 -> 124.dp
                                     1 -> 144.dp
                                     else -> 134.dp
@@ -131,7 +142,7 @@ fun EstanteriaPantalla(
                                     modifier = Modifier.weight(1f).clickable{alPulsarLibro(libro)}
                                 )
                             }
-                            //Rellenar huecos vacios si la ultima balda tiene menos de 3 libros
+                            //Rellenar huecos vacíos si la última balda tiene menos de 3 libros
                             repeat(3-librosEnBalda.size){
                                 Spacer(modifier = Modifier.weight(1f))
                             }
@@ -160,24 +171,19 @@ fun EstanteriaPantalla(
 //Función que dibuja cada portada (o con diseño si no hay portada)
 @Composable
 private fun LibroEnBalda(
-    libro: LibroPrueba,
+    libro: Libro,
     altura: Dp,
     modifier: Modifier = Modifier
 ) {
-    val colorFondoPortada = when (libro.id % 3) {
+    val colorFondoPortada = when (libro.idLibro % 3) {
         0 -> MaterialTheme.colorScheme.surface
         1 -> MaterialTheme.colorScheme.primary
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
-    val colorTextoPortada = if (libro.id % 3 == 1) {
+    val colorTextoPortada = if (libro.idLibro % 3 == 1) {
         MaterialTheme.colorScheme.onPrimary
     } else {
         MaterialTheme.colorScheme.onSurface
-    }
-    val colorEtiquetaEstado = if (libro.estadoLectura.equals("Leyendo", ignoreCase = true)){
-        MaterialTheme.colorScheme.tertiary
-    }else{
-        colorTextoPortada.copy(alpha = 0.7f)
     }
     val formaLibro = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
     Box(
@@ -198,7 +204,7 @@ private fun LibroEnBalda(
             ),
         contentAlignment = Alignment.Center
     ) {
-        if (libro.portadaUrl.isNotBlank()) {
+        if (!libro.portadaUrl.isNullOrBlank()) {
             AsyncImage(
                 model = libro.portadaUrl,
                 contentDescription = "Portada de ${libro.titulo}",

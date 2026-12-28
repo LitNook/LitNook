@@ -35,11 +35,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.litnook.domain.Libro
+import com.litnook.domain.Mascota
 import com.litnook.ui.theme.LitNookTheme
 import com.litnook.ui.components.MascotaNookView
 import com.litnook.ui.components.TarjetaLibro
+import com.litnook.util.LibroUtils
 
 /**
  * Pantalla principal de Inicio de LitNook ("Refugio personal").
@@ -59,16 +63,18 @@ import com.litnook.ui.components.TarjetaLibro
  */
 @Composable
 fun InicioPantalla(
+    uiState: InicioUiState = InicioUiState(),
     modoOscuro: Boolean = false,
     alCambiarTema: () -> Unit = {},
     nombreUsuario: String = "", //Recibe el nombre de la BD.
-    nivelMascota: Int = 3, //Datos reales cuando se conecte el ROOM
-    estadoAnimoMascota: String = "feliz",
-    diasRachaCompletados: Int = 6,
-    libroActual: LibroPrueba = DatosPrueba.listaLibros.first(), //Datos de prueba
-    alRegistrarPaginas: () -> Unit = {} ,        //boton
-    alAbrirLibro: (LibroPrueba) -> Unit = {}
+    alRegistrarPaginas: () -> Unit = {},        //boton
+    alAbrirLibro: (Libro) -> Unit = {}
 ) {
+
+    val nivelMascota = uiState.mascota?.nivel ?: 1
+    val estadoAnimoMascota = uiState.mascota?.estadoAnimo ?: Mascota.ESTADO_NORMAL
+    val libroActual = uiState.libroActual
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -159,7 +165,7 @@ fun InicioPantalla(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Has leído $diasRachaCompletados de 7 días",
+                                text = "Has leído ${uiState.diasRachaCompletados} de 7 días",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -169,7 +175,7 @@ fun InicioPantalla(
                             color = MaterialTheme.colorScheme.surfaceVariant
                         ) {
                             Text(
-                                text = "$diasRachaCompletados/7 días",
+                                text = "${uiState.diasRachaCompletados}/7 días",
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -183,7 +189,7 @@ fun InicioPantalla(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         diasSemana.forEachIndexed { indice, dia ->
-                            val completado = indice < diasRachaCompletados
+                            val completado = uiState.diasRachaSemana.getOrElse(indice) { false }
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -237,40 +243,62 @@ fun InicioPantalla(
             Spacer(modifier = Modifier.height(10.dp))
 
             //Tarjeta reutilizable del libro en curso
-            TarjetaLibro(
-                titulo = libroActual.titulo,
-                autor = libroActual.autor,
-                portadaUrl = libroActual.portadaUrl,
-                paginasLeidas = libroActual.paginasLeidas,
-                paginasTotales = libroActual.paginasTotales,
-                etiquetaEstado = "Leyendo",
-                alPulsar = { alAbrirLibro(libroActual) }
-            )
+            if (libroActual != null) {
+                TarjetaLibro(
+                    titulo = libroActual.titulo,
+                    autor = libroActual.autor,
+                    portadaUrl = libroActual.portadaUrl,
+                    paginasLeidas = libroActual.paginasLeidas,
+                    paginasTotales = libroActual.paginasTotales,
+                    etiquetaEstado = LibroUtils.formatearEstadoLectura(libroActual.estadoLectura),
+                    alPulsar = { alAbrirLibro(libroActual) }
+                )
 
-            Spacer(modifier = Modifier.height(12.dp))
 
-            // Botón principal de acción rápida para sumar páginas leídas
-            Button(
-                onClick = alRegistrarPaginas,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Add,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.size(8.dp))
-                Text(
-                    text = "Registrar 15 páginas leídas",
-                    style = MaterialTheme.typography.titleMedium
-                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Botón principal de acción rápida para sumar páginas leídas
+                Button(
+                    onClick = alRegistrarPaginas,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.size(8.dp))
+                    Text(
+                        text = "Registrar 15 páginas leídas",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+            } else {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    )
+                ) {
+                    Text(
+                        text = "No estás leyendo ningún libro ahora mismo.\nMarca uno como \"Leyendo\" en tu biblioteca.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 24.dp, horizontal = 16.dp)
+                    )
+                }
             }
         }
 

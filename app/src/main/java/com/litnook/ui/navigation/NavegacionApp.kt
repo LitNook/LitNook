@@ -1,6 +1,5 @@
 package com.litnook.ui.navigation
 
-import android.R
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -28,7 +27,6 @@ import com.litnook.ui.pantallas.BibliotecaPantalla
 import com.litnook.ui.pantallas.BuscarPantalla
 import com.litnook.ui.theme.LitNookTheme
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,12 +34,22 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.litnook.data.LitNookGestor
+import com.litnook.ui.pantallas.BibliotecaViewModel
+import com.litnook.ui.pantallas.BuscarPantallaViewModel
 import com.litnook.ui.pantallas.DatosPrueba
 import com.litnook.ui.pantallas.DetalleLibroPantalla
+import com.litnook.ui.pantallas.DetalleLibroViewModel
 import com.litnook.ui.pantallas.EstanteriaPantalla
+import com.litnook.ui.pantallas.EstanteriaViewModel
 import com.litnook.ui.pantallas.InicioPantalla
+import com.litnook.ui.pantallas.InicioViewModel
 import com.litnook.ui.pantallas.LibroPrueba
+import com.litnook.ui.pantallas.LitNookViewModelFactory
 import dev.chrisbanes.haze.HazeDefaults
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
@@ -54,7 +62,7 @@ import dev.chrisbanes.haze.hazeChild
  */
 @Composable
 fun NavegacionApp(
-
+    gestor: LitNookGestor? = null,
     //Cambiar modo oscuro o claro pantalla principal
     modoOscuro: Boolean = false,
     alCambiarTema: () -> Unit = {},
@@ -68,6 +76,9 @@ fun NavegacionApp(
     val entradaActual by controladorNavegacion.currentBackStackEntryAsState()
     val rutaActual = entradaActual?.destination?.route
     val hazeState = remember { HazeState() }
+    val factory  = remember(gestor) {
+        gestor?.let { LitNookViewModelFactory(it) }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -178,27 +189,74 @@ fun NavegacionApp(
         ) {
             // Registramos cada ruta y qué Composable debe mostrarse al entrar en ella
             composable(RutaPrincipal.Inicio.ruta) {
-                InicioPantalla(
-                    modoOscuro = modoOscuro,
-                    alCambiarTema = alCambiarTema,
-                    alAbrirLibro = { libro ->
-                        controladorNavegacion.navigate("detalle_libro/${libro.id}")
-                    }
-                )
-            }
-            composable(RutaPrincipal.Biblioteca.ruta) {
-               BibliotecaPantalla(
-                   alAbrirEstanteria = { estanteria ->
-                   controladorNavegacion.navigate("estanteria/${estanteria.id}/${estanteria.nombre}")
-                },
-                   alAbrirLibro = { libro ->
-                       controladorNavegacion.navigate("detalle_libro/${libro.id}")
+                if (factory != null) {
+                    val inicioViewModel: InicioViewModel = viewModel(factory = factory)
+                    val uiState by inicioViewModel.uiState.collectAsState()
 
-                   }
-               )
+                    InicioPantalla(
+                        uiState = uiState,
+                        modoOscuro = modoOscuro,
+                        alCambiarTema = alCambiarTema,
+                        alRegistrarPaginas = { inicioViewModel.registrarPaginasRapidas(15) },
+                        alAbrirLibro = { libro ->
+                            controladorNavegacion.navigate("detalle_libro/${libro.idLibro}")
+                        }
+                    )
+                } else {
+                    InicioPantalla(
+                        modoOscuro = modoOscuro,
+                        alCambiarTema = alCambiarTema
+                    )
+                }
+            }
+
+            composable(RutaPrincipal.Biblioteca.ruta) {
+                if (factory != null) {
+                    val bibliotecaViewModel: BibliotecaViewModel = viewModel(factory = factory)
+                    val uiState by bibliotecaViewModel.uiState.collectAsState()
+
+                    BibliotecaPantalla(
+                        uiState = uiState,
+                        alCambiarTextoBusqueda = bibliotecaViewModel::actualizarTextoBusqueda,
+                        alCambiarFiltroEstado = bibliotecaViewModel::cambiarFiltroEstado,
+                        alCrearEstanteria = bibliotecaViewModel::crearEstanteria,
+                        alEliminarEstanteria = bibliotecaViewModel::eliminarEstanteria,
+                        alAbrirEstanteria = { estanteria ->
+                            controladorNavegacion.navigate("estanteria/${estanteria.idEstanteria}/${estanteria.nombre}")
+                        },
+                        alAbrirLibro = { libro ->
+                            controladorNavegacion.navigate("detalle_libro/${libro.idLibro}")
+                        }
+                    )
+                } else {
+                    BibliotecaPantalla()
+                }
             }
             composable(RutaPrincipal.Buscar.ruta) {
-                BuscarPantalla()
+                if (factory != null) {
+                    val buscarPantallaViewModel: BuscarPantallaViewModel =
+                        viewModel(factory = factory)
+                    val uiState by buscarPantallaViewModel.uiState.collectAsState()
+
+                    BuscarPantalla(
+                        uiState = uiState,
+                        onConsultaChange = buscarPantallaViewModel::onConsultaChange,
+                        onBuscarClick = buscarPantallaViewModel::buscarLibros,
+                        onAgregarLibro = buscarPantallaViewModel::agregarLibro,
+                        onEscanearClick = {
+                            // navegar a pantalla del escáner ISBN
+                        },
+                        onLimpiarError = buscarPantallaViewModel::limpiarError
+                    )
+                } else {
+                    BuscarPantalla(
+                        uiState = com.litnook.ui.pantallas.BuscarUiState(),
+                        onConsultaChange = {},
+                        onBuscarClick = {},
+                        onAgregarLibro = {},
+                        onEscanearClick = {}
+                    )
+                }
             }
             composable(RutaPrincipal.Habitos.ruta) {
                 PantallaProvisional(nombre = "Hábitos y Retos de Lectura")
@@ -208,24 +266,57 @@ fun NavegacionApp(
             }
 
             composable("estanteria/{id}/{nombre}") { backStackEntry ->
+                val estanteriaId = backStackEntry.arguments?.getString("id")?.toIntOrNull()
                 val nombre = backStackEntry.arguments?.getString("nombre") ?: "Estantería"
-                EstanteriaPantalla(
-                    nombreEstanteria = nombre,
-                    //Deberá conectar con base de datos
-                    libros = DatosPrueba.listaLibros,
-                    alVolver = { controladorNavegacion.popBackStack() }
-                )
+
+                if (factory != null && estanteriaId != null) {
+                    val estanteriaViewModel: EstanteriaViewModel = viewModel(factory = factory)
+                    val uiState by estanteriaViewModel.uiState.collectAsState()
+
+                    LaunchedEffect(estanteriaId) {
+                        estanteriaViewModel.cargarEstanteria(estanteriaId, nombre)
+                    }
+
+                    EstanteriaPantalla(
+                        uiState = uiState,
+                        alVolver = { controladorNavegacion.popBackStack() },
+                        alPulsarLibro = { libro ->
+                            controladorNavegacion.navigate("detalle_libro/${libro.idLibro}")
+                        },
+                        alAlternarLibro = estanteriaViewModel::alternarLibroEnEstanteria
+                    )
+
+                } else {
+                    EstanteriaPantalla (
+                        alVolver = { controladorNavegacion.popBackStack() }
+                    )
+                }
             }
 
             composable("detalle_libro/{libroId}") { backStackEntry ->
                 val libroId = backStackEntry.arguments?.getString("libroId")?.toIntOrNull()
-                val libro = DatosPrueba.listaLibros.find { it.id == libroId }
-                    ?: DatosPrueba.listaLibros.first()
 
-                DetalleLibroPantalla(
-                    libro = libro,
-                    alVolver = { controladorNavegacion.popBackStack() }
-                )
+                if (factory != null && libroId != null) {
+                    val detalleLibroViewModel: DetalleLibroViewModel = viewModel(factory = factory)
+                    val uiState by detalleLibroViewModel.uiState.collectAsState()
+                    LaunchedEffect(libroId) {
+                        detalleLibroViewModel.cargarLibro(libroId)
+                    }
+
+                    DetalleLibroPantalla(
+                        uiState = uiState,
+                        alVolver = { controladorNavegacion.popBackStack() },
+                        alActualizarPaginas = detalleLibroViewModel::actualizarPaginasLeidas,
+                        alRegistrarSesion = detalleLibroViewModel::registrarSesionLectura,
+                        alCambiarValoracion = detalleLibroViewModel::actualizarValoracion,
+                        alAlternarEstanteria = detalleLibroViewModel::alternarEstanteria
+                    )
+
+                } else {
+                    DetalleLibroPantalla(
+                        alVolver = { controladorNavegacion.popBackStack() }
+                    )
+                }
             }
 
         }
