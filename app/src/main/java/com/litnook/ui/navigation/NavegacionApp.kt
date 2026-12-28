@@ -54,6 +54,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.hazeChild
 import com.litnook.ui.screens.HabitosPantalla
+import com.litnook.ui.screens.HabitosViewModel
 
 /**
  * Composable principal que actúa como estructura base (contenedor) de toda la aplicación.
@@ -259,7 +260,21 @@ fun NavegacionApp(
                 }
             }
             composable(RutaPrincipal.Habitos.ruta) {
-                HabitosPantalla()
+                if (factory != null) {
+                    val habitosViewModel: HabitosViewModel = viewModel(factory = factory)
+                    val uiState by habitosViewModel.uiState.collectAsState()
+
+
+                    HabitosPantalla(
+                        uiState = uiState,
+                        alCrearReto = habitosViewModel::agregarReto,
+                        alActualizarReto = habitosViewModel::actualizarReto,
+                        alEliminarReto = habitosViewModel::eliminarReto,
+                        alRegistrarSesionEstudio = habitosViewModel::registrarSesionEstudio
+                    )
+                } else {
+                    HabitosPantalla()
+                }
             }
             composable(RutaPrincipal.Perfil.ruta) {
                 PantallaProvisional(nombre = "Perfil y Ajustes")
