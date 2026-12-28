@@ -9,6 +9,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import androidx.compose.ui.graphics.Color
+
+
+/**
+ * Paletas de ambiente disponibles en LitNook.
+ */
+enum class PaletaAmbiente(
+    val nombreVisible: String,
+    val colorMuestra: Color,
+    val colorAcento: Color,
+    val esOscuraPorDefecto: Boolean = false
+) {
+    MINIMAL("Minimal", PrimarioCafe, FondoClaro),
+    BOSQUE("Bosque", PrimarioBosque, SuperficieVarianteBosque),
+    CIRUELA_BLANCO("Ciruela", PrimarioCiruela, SuperficieVarianteCiruela),
+    VIOLET_DUSK("Violet Dusk", PrimarioMorado, FondoOscuro, esOscuraPorDefecto = true),
+    VAMPIRO("Carmesí", PrimarioCarmesi, FondoVampiro, esOscuraPorDefecto = true),
+    MEDIANOCHE("Medianoche", PrimarioMedianoche, FondoMedianoche, esOscuraPorDefecto = true)
+}
+
 
 private val EsquemaColoresOscuros = darkColorScheme(
     primary = PrimarioMorado,
@@ -42,13 +62,87 @@ private val EsquemaColoresClaros = lightColorScheme(
     error = ErrorClaro
 )
 
+private val EsquemaBosque = lightColorScheme(
+    primary = PrimarioBosque,
+    onPrimary = SobrePrimarioBosque,
+    secondary = SecundarioBosque,
+    onSecondary = SuperficieBosque,
+    tertiary = PrimarioBosque,
+    background = FondoBosque,
+    onBackground = TextoPrincipalBosque,
+    surface = SuperficieBosque,
+    onSurface = TextoPrincipalBosque,
+    surfaceVariant = SuperficieVarianteBosque,
+    onSurfaceVariant = TextoSecundarioBosque,
+    outline = BordeBosque,
+    error = ErrorClaro
+)
+
+private val EsquemaCiruelaBlanco = lightColorScheme(
+    primary = PrimarioCiruela,
+    onPrimary = SobrePrimarioCiruela,
+    secondary = SecundarioMauve,
+    onSecondary = SuperficieBlancaPapel,
+    tertiary = PrimarioCiruela,
+    background = FondoBlancoPuro,
+    onBackground = TextoPrincipalElderberry,
+    surface = SuperficieBlancaPapel,
+    onSurface = TextoPrincipalElderberry,
+    surfaceVariant = SuperficieVarianteCiruela,
+    onSurfaceVariant = TextoSecundarioMauve,
+    outline = BordeCiruelaSuave,
+    error = ErrorClaro
+)
+
+private val EsquemaMedianoche = darkColorScheme(
+    primary = PrimarioMedianoche,
+    onPrimary = SobrePrimarioMedianoche,
+    secondary = SecundarioMedianoche,
+    onSecondary = FondoMedianoche,
+    tertiary = AcentoLunaMedianoche,
+    background = FondoMedianoche,
+    onBackground = TextoPrincipalMedianoche,
+    surface = SuperficieMedianoche,
+    onSurface = TextoPrincipalMedianoche,
+    surfaceVariant = SuperficieVarianteMedianoche,
+    onSurfaceVariant = TextoSecundarioMedianoche,
+    outline = BordeMedianoche,
+    error = ErrorOscuro
+)
+private val EsquemaVampiro = darkColorScheme(
+    primary = PrimarioCarmesi,
+    onPrimary = SobrePrimarioCarmesi,
+    secondary = SecundarioPlataLunar,
+    onSecondary = FondoVampiro,
+    tertiary = AcentoPlataVampiro,
+    background = FondoVampiro,
+    onBackground = TextoPrincipalVampiro,
+    surface = SuperficieVampiro,
+    onSurface = TextoPrincipalVampiro,
+    surfaceVariant = SuperficieVarianteVampiro,
+    onSurfaceVariant = TextoSecundarioVampiro,
+    outline = BordeVampiro,
+    error = ErrorOscuro
+)
+
+
 @Composable
 fun LitNookTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    paleta: PaletaAmbiente = if (darkTheme) PaletaAmbiente.VIOLET_DUSK else PaletaAmbiente.MINIMAL,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) EsquemaColoresOscuros else EsquemaColoresClaros
+    val colorScheme = when (paleta) {
+        PaletaAmbiente.MINIMAL -> EsquemaColoresClaros
+        PaletaAmbiente.BOSQUE -> EsquemaBosque
+        PaletaAmbiente.CIRUELA_BLANCO -> EsquemaCiruelaBlanco
+        PaletaAmbiente.VIOLET_DUSK -> EsquemaColoresOscuros
+        PaletaAmbiente.MEDIANOCHE -> EsquemaMedianoche
+        PaletaAmbiente.VAMPIRO -> EsquemaVampiro
+
+
+    }
     val view = LocalView.current
     if (!view.isInEditMode){
         SideEffect {
