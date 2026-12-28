@@ -23,8 +23,8 @@ import androidx.navigation.compose.composable
 import android.content.res.Configuration
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
-import com.litnook.ui.pantallas.BibliotecaPantalla
-import com.litnook.ui.pantallas.BuscarPantalla
+import com.litnook.ui.screens.BibliotecaPantalla
+import com.litnook.ui.screens.BuscarPantalla
 import com.litnook.ui.theme.LitNookTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.WindowInsets
@@ -39,21 +39,21 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.litnook.data.LitNookGestor
-import com.litnook.ui.pantallas.BibliotecaViewModel
-import com.litnook.ui.pantallas.BuscarPantallaViewModel
-import com.litnook.ui.pantallas.DatosPrueba
-import com.litnook.ui.pantallas.DetalleLibroPantalla
-import com.litnook.ui.pantallas.DetalleLibroViewModel
-import com.litnook.ui.pantallas.EstanteriaPantalla
-import com.litnook.ui.pantallas.EstanteriaViewModel
-import com.litnook.ui.pantallas.InicioPantalla
-import com.litnook.ui.pantallas.InicioViewModel
-import com.litnook.ui.pantallas.LibroPrueba
-import com.litnook.ui.pantallas.LitNookViewModelFactory
+import com.litnook.ui.screens.BibliotecaViewModel
+import com.litnook.ui.screens.BuscarPantallaViewModel
+import com.litnook.ui.screens.DetalleLibroPantalla
+import com.litnook.ui.screens.DetalleLibroViewModel
+import com.litnook.ui.screens.EstanteriaPantalla
+import com.litnook.ui.screens.EstanteriaViewModel
+import com.litnook.ui.screens.InicioPantalla
+import com.litnook.ui.screens.InicioViewModel
+import com.litnook.ui.screens.LibroPrueba
+import com.litnook.ui.screens.LitNookViewModelFactory
 import dev.chrisbanes.haze.HazeDefaults
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.hazeChild
+import com.litnook.ui.screens.HabitosPantalla
 
 /**
  * Composable principal que actúa como estructura base (contenedor) de toda la aplicación.
@@ -250,7 +250,7 @@ fun NavegacionApp(
                     )
                 } else {
                     BuscarPantalla(
-                        uiState = com.litnook.ui.pantallas.BuscarUiState(),
+                        uiState = com.litnook.ui.screens.BuscarUiState(),
                         onConsultaChange = {},
                         onBuscarClick = {},
                         onAgregarLibro = {},
@@ -259,7 +259,7 @@ fun NavegacionApp(
                 }
             }
             composable(RutaPrincipal.Habitos.ruta) {
-                PantallaProvisional(nombre = "Hábitos y Retos de Lectura")
+                HabitosPantalla()
             }
             composable(RutaPrincipal.Perfil.ruta) {
                 PantallaProvisional(nombre = "Perfil y Ajustes")
