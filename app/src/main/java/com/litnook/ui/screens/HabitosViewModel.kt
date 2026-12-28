@@ -3,6 +3,7 @@ package com.litnook.ui.screens
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.litnook.data.LitNookGestor
+import com.litnook.domain.Libro
 import com.litnook.domain.Mascota
 import com.litnook.domain.Reto
 import com.litnook.domain.SesionLectura
@@ -18,22 +19,40 @@ import kotlinx.coroutines.launch
  *
  * @property mascota Estado actual de la mascota virtual Nook (nivel, ánimo y racha de días).
  * @property retos Lista de retos de lectura activos o completados por el usuario.
+ * @property librosEnProgreso Libros en estado [Libro.ESTADO_LEYENDO] para el selector de la pestaña Estudio.
+ * @property totalLibrosLeidos Recuento total de libros en estado [Libro.ESTADO_LEIDO].
  * @property sesiones Historial completo de sesiones de lectura registradas.
  * @property totalMinutosLeidos Suma total de minutos de lectura registrados.
  * @property totalPaginasLeidas Suma total de páginas avanzadas en las sesiones.
+ * @property paginasSemana Lista de 7 enteros (lunes a domingo) con las páginas leídas en la semana actual.
+ * @property minutosSemana Lista de 7 enteros (lunes a domingo) con los minutos leídos en la semana actual.
+ * @property sesionesHoy Número de sesiones registradas durante el día de hoy.
+ * @property minutosHoy Total de minutos enfocados/leídos durante el día de hoy.
  * @property cargando Indica si se están cargando los datos iniciales.
  * @property error Mensaje de error en caso de fallo, o null si no hay errores.
  */
 data class HabitosUiState(
     val mascota: Mascota? = null,
     val retos: List<Reto> = emptyList(),
+    val librosEnProgreso: List<Libro> = emptyList(),
+    val totalLibrosLeidos: Int = 0,
     val sesiones: List<SesionLectura> = emptyList(),
     val totalMinutosLeidos: Int = 0,
     val totalPaginasLeidas: Int = 0,
+    val paginasSemana: List<Int> = List(7) { 0 },
+    val minutosSemana: List<Int> = List(7) { 0 },
+    val sesionesHoy: Int = 0,
+    val minutosHoy: Int = 0,
     val cargando: Boolean = false,
     val error: String? = null
 )
 
+/**
+ * ViewModel de la pantalla de Hábitos, Estadísticas, Retos y Temporizador de Estudio.
+ *
+ * Observa los flujos reactivos de Room a través de [LitNookGestor] y ofrece operaciones
+ * CRUD para los retos y el registro de sesiones de enfoque desde el temporizador de Nook.
+ */
 class HabitosViewModel(
     private val gestor: LitNookGestor
 ) : ViewModel() {
@@ -46,6 +65,9 @@ class HabitosViewModel(
 
     init {
         cargarMascota()
+        cargarLibros()
+        cargarRetos()
+        cargarSesiones()
     }
 
     /**
@@ -55,6 +77,22 @@ class HabitosViewModel(
         viewModelScope.launch {
             gestor.obtenerMascota().collect { mascota ->
                 _uiState.update { it.copy(mascota = mascota) }
+            }
+        }
+    }
+
+    private fun cargarLibros() {
+        viewModelScope.launch {
+            gestor.obtenerTodosLosLibros().collect { listaLibros ->
+                val leyendo = listaLibros.filter { it.estadoLectura == Libro.ESTADO_LEYENDO }
+                val leidos = listaLibros.count { it.estadoLectura == Libro.ESTADO_LEIDO }
+
+                _uiState.update {
+                    it.copy(
+                        librosEnProgreso = leyendo,
+                        totalLibrosLeidos = leidos
+                    )
+                }
             }
         }
     }
