@@ -47,6 +47,7 @@ import com.litnook.ui.pantallas.DetalleLibroViewModel
 import com.litnook.ui.pantallas.EstanteriaPantalla
 import com.litnook.ui.pantallas.EstanteriaViewModel
 import com.litnook.ui.pantallas.InicioPantalla
+import com.litnook.ui.pantallas.InicioViewModel
 import com.litnook.ui.pantallas.LibroPrueba
 import com.litnook.ui.pantallas.LitNookViewModelFactory
 import dev.chrisbanes.haze.HazeDefaults
@@ -188,14 +189,27 @@ fun NavegacionApp(
         ) {
             // Registramos cada ruta y qué Composable debe mostrarse al entrar en ella
             composable(RutaPrincipal.Inicio.ruta) {
-                InicioPantalla(
-                    modoOscuro = modoOscuro,
-                    alCambiarTema = alCambiarTema,
-                    alAbrirLibro = { libro ->
-                        controladorNavegacion.navigate("detalle_libro/${libro.id}")
-                    }
-                )
+                if (factory != null) {
+                    val inicioViewModel: InicioViewModel = viewModel(factory = factory)
+                    val uiState by inicioViewModel.uiState.collectAsState()
+
+                    InicioPantalla(
+                        uiState = uiState,
+                        modoOscuro = modoOscuro,
+                        alCambiarTema = alCambiarTema,
+                        alRegistrarPaginas = { inicioViewModel.registrarPaginasRapidas(15) },
+                        alAbrirLibro = { libro ->
+                            controladorNavegacion.navigate("detalle_libro/${libro.idLibro}")
+                        }
+                    )
+                } else {
+                    InicioPantalla(
+                        modoOscuro = modoOscuro,
+                        alCambiarTema = alCambiarTema
+                    )
+                }
             }
+
             composable(RutaPrincipal.Biblioteca.ruta) {
                 if (factory != null) {
                     val bibliotecaViewModel: BibliotecaViewModel = viewModel(factory = factory)
