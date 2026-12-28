@@ -10,6 +10,7 @@ import com.litnook.domain.SesionLectura
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -66,10 +67,60 @@ class HabitosViewModel(
 
     init {
         cargarMascota()
-        cargarLibros()
-        cargarRetos()
-        cargarSesiones()
+        observarDatosHabitos()
     }
+
+    private fun observarDatosHabitos() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(cargando = true) }
+
+            try {
+                combine(
+                    gestor.obtenerTodosLosLibros(),
+                    gestor.obtenerTodasLasSesiones(),
+                    gestor.obtenerTodosLosRetos()
+                ) { listaLibros, listaSesiones, listaRetos ->
+                    Triple(listaLibros, listaSesiones, listaRetos)
+                }.collect { (listaLibros, listaSesiones, listaRetos) ->
+                    val leyendo = listaLibros.filter { it.estadoLectura == Libro.ESTADO_LEYENDO }
+                    val leidos = listaLibros.count { it.estadoLectura == Libro.ESTADO_LEIDO }
+                    val stats = calcularEstadisticasSesiones(listaSesiones)
+                    val retosConProgreso = calcularRetosConProgreso(listaRetos, listaLibros, listaSesiones)
+
+                    _uiState.update {
+                        it.copy(
+                            librosEnProgreso = leyendo,
+                            totalLibrosLeidos = leidos,
+                            sesiones = listaSesiones,
+                            totalMinutosLeidos = stats.minutosTotales,
+                            totalPaginasLeidas = stats.paginasTotales,
+                            paginasSemana = stats.paginasSemana,
+                            minutosSemana = stats.minutosSemana,
+                            sesionesHoy = stats.bloquesHoy,
+                            minutosHoy = stats.minutosHoy,
+                            retos = retosConProgreso,
+                            cargando = false
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(cargando = false, error = "Error al cargar los hábitos: ${e.message}")
+                }
+            }
+        }
+    }
+
+    private data class EstadisticasSesiones(
+        val minutosTotales: Int,
+        val paginasTotales: Int,
+        val paginasSemana: List<Int>,
+        val minutosSemana: List<Int>,
+        val bloquesHoy: Int,
+        val minutosHoy: Int
+    )
+
+
 
     /**
      * Observa el estado de la mascota.
@@ -82,100 +133,58 @@ class HabitosViewModel(
         }
     }
 
-    private fun cargarLibros() {
-        viewModelScope.launch {
-            gestor.obtenerTodosLosLibros().collect { listaLibros ->
-                val leyendo = listaLibros.filter { it.estadoLectura == Libro.ESTADO_LEYENDO }
-                val leidos = listaLibros.count { it.estadoLectura == Libro.ESTADO_LEIDO }
-
-                _uiState.update {
-                    it.copy(
-                        librosEnProgreso = leyendo,
-                        totalLibrosLeidos = leidos
-                    )
-                }
-            }
-        }
-    }
-
-    /**
-     * Observa los retos almacenados locales.
-     */
-    private fun cargarRetos() {
-        viewModelScope.launch {
-            gestor.obtenerTodosLosRetos().collect { listaRetos ->
-                _uiState.update { it.copy(retos = listaRetos) }
-            }
-        }
-    }
-
     /**
      * Observa el historial de sesiones de lectura, calcula los minutos que se han pasado leyendo
      * totales y las páginas totales avanzadas.
      */
-    private fun cargarSesiones() {
-        viewModelScope.launch {
+    private fun calcularEstadisticasSesiones(listaSesiones: List<SesionLectura>): EstadisticasSesiones {
 
-            _uiState.update { it.copy(cargando = true) }
+        val minutosTotales = listaSesiones.sumOf { it.minutosLeidos }
+        val paginasTotales = listaSesiones.sumOf { it.paginasAvanzadas }
 
-            try {
-                gestor.obtenerTodasLasSesiones().collect { listaSesiones ->
-                    val minutosTotales = listaSesiones.sumOf { it.minutosLeidos }
-                    val paginasTotales = listaSesiones.sumOf { it.paginasAvanzadas }
+        val (inicioSemana, finSemana) = obtenerRangoSemanaActual()
+        val paginasPorDia = MutableList(7) { 0 }
+        val minutosPorDia = MutableList(7) { 0 }
 
-                    val (inicioSemana, finSemana) = obtenerRangoSemanaActual()
-                    val paginasPorDia = MutableList(7) { 0 }
-                    val minutosPorDia = MutableList(7) { 0 }
+        val calendarioAhora = Calendar.getInstance()
+        val anioHoy = calendarioAhora.get(Calendar.YEAR)
+        val diaHoy = calendarioAhora.get(Calendar.DAY_OF_YEAR)
 
-                    val calendarioAhora = Calendar.getInstance()
-                    val anioHoy = calendarioAhora.get(Calendar.YEAR)
-                    val diaHoy = calendarioAhora.get(Calendar.DAY_OF_YEAR)
+        var bloquesHoy = 0
+        var minsHoy = 0
+        val calendarioSesion = Calendar.getInstance()
 
-                    var bloquesHoy = 0
-                    var minsHoy = 0
-                    val calendarioSesion = Calendar.getInstance()
+        listaSesiones.forEach { sesion ->
+            calendarioSesion.timeInMillis = sesion.fecha
 
-                    listaSesiones.forEach { sesion ->
-                        calendarioSesion.timeInMillis = sesion.fecha
+            // Estadísticas de la semana actual
+            if (sesion.fecha in inicioSemana..finSemana) {
+                val indiceDia = convertirDiaSemanaAIndice(
+                    calendarioSesion.get(Calendar.DAY_OF_WEEK)
+                )
+                paginasPorDia[indiceDia] += sesion.paginasAvanzadas
+                minutosPorDia[indiceDia] += sesion.minutosLeidos
+            }
 
-                        // Estadísticas de la semana actual
-                        if (sesion.fecha in inicioSemana..finSemana) {
-                            val indiceDia = convertirDiaSemanaAIndice(
-                                calendarioSesion.get(Calendar.DAY_OF_WEEK)
-                            )
-                            paginasPorDia[indiceDia] += sesion.paginasAvanzadas
-                            minutosPorDia[indiceDia] += sesion.minutosLeidos
-                        }
+            // Estadísticas de hoy (pestaña Estudio)
+            val esHoy = calendarioSesion.get(Calendar.YEAR) == anioHoy &&
+                    calendarioSesion.get(Calendar.DAY_OF_YEAR) == diaHoy
 
-                        // Estadísticas de hoy (pestaña Estudio)
-                        val esHoy = calendarioSesion.get(Calendar.YEAR) == anioHoy &&
-                                calendarioSesion.get(Calendar.DAY_OF_YEAR) == diaHoy
-
-                        if (esHoy && sesion.minutosLeidos > 0) {
-                            bloquesHoy += 1
-                            minsHoy += sesion.minutosLeidos
-                        }
-                    }
-
-                    _uiState.update {
-                        it.copy(
-                            sesiones = listaSesiones,
-                            totalMinutosLeidos = minutosTotales,
-                            totalPaginasLeidas = paginasTotales,
-                            paginasSemana = paginasPorDia,
-                            minutosSemana = minutosPorDia,
-                            sesionesHoy = bloquesHoy,
-                            minutosHoy = minsHoy,
-                            cargando = false
-                        )
-                    }
-                }
-            } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(cargando = false, error = "Error al cargar los hábitos: ${e.message}")
-                }
+            if (esHoy && sesion.minutosLeidos > 0) {
+                bloquesHoy += 1
+                minsHoy += sesion.minutosLeidos
             }
         }
+
+        return EstadisticasSesiones(
+            minutosTotales = minutosTotales,
+            paginasTotales = paginasTotales,
+            paginasSemana = paginasPorDia,
+            minutosSemana = minutosPorDia,
+            bloquesHoy = bloquesHoy,
+            minutosHoy = minsHoy
+        )
+
     }
 
     /**
@@ -375,5 +384,35 @@ class HabitosViewModel(
      */
     fun limpiarError() {
         _uiState.update { it.copy(error = null) }
+    }
+
+    private fun calcularRetosConProgreso(
+        retos: List<Reto>,
+        libros: List<Libro>,
+        sesiones: List<SesionLectura>
+    ): List<Reto> {
+        return retos.map { reto ->
+            val progresoCalculado = when (reto.tipoMeta) {
+                Reto.TIPO_LIBROS -> libros.count { libro ->
+                    libro.estadoLectura == Libro.ESTADO_LEIDO &&
+                    libro.fechaAgregado in reto.fechaInicio..reto.fechaFin
+                }
+
+                Reto.TIPO_PAGINAS -> sesiones
+                    .filter { it.fecha in reto.fechaInicio..reto.fechaFin }
+                    .sumOf { it.paginasAvanzadas }
+
+                Reto.TIPO_MINUTOS -> sesiones
+                    .filter { it.fecha in reto.fechaInicio..reto.fechaFin }
+                    .sumOf { it.minutosLeidos }
+
+                else -> reto.progresoActual
+            }
+
+            reto.copy(
+                progresoActual = progresoCalculado,
+                completado = progresoCalculado >= reto.objetivoCantidad && reto.objetivoCantidad > 0
+            )
+        }
     }
 }
