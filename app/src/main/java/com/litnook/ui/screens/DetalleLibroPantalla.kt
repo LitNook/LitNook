@@ -306,7 +306,11 @@ fun DetalleLibroPantalla(
                                             paginasLeidas + 15
                                         }
 
-                                        alActualizarPaginas(nuevas)
+                                        val paginasAvanzadas = (nuevas - paginasLeidas).coerceAtLeast(0)
+                                        if (paginasAvanzadas > 0) {
+                                            alRegistrarSesion(20, paginasAvanzadas)
+                                        }
+
                                     },
                                     shape = RoundedCornerShape(12.dp),
                                     contentPadding = PaddingValues(
