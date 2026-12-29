@@ -108,4 +108,6 @@ dependencies {
     //Dependencia glass ui
     implementation("dev.chrisbanes.haze:haze:1.1.1")
 
+    implementation("androidx.datastore:datastore-preferences:1.3.0")
+
 }
