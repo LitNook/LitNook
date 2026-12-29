@@ -6,6 +6,7 @@ import com.litnook.data.LitNookGestor
 import com.litnook.domain.Libro
 import com.litnook.domain.Mascota
 import com.litnook.domain.SesionLectura
+import com.litnook.util.FechasUtil
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -112,7 +113,7 @@ class InicioViewModel (
      * qué días de la semana tienen al menos una sesión registrada.
      */
     private fun cargarRachaSemanal() {
-        val (inicioLunes, finDomingo) = obtenerRangoSemanaActual()
+        val (inicioLunes, finDomingo) = FechasUtil.obtenerRangoSemanaActual()
 
         viewModelScope.launch {
             gestor.obtenerSesionesEnRango(inicioLunes, finDomingo).collect { sesionLecturas ->
@@ -122,7 +123,7 @@ class InicioViewModel (
                 sesionLecturas.forEach { sesion ->
                     calendario.timeInMillis = sesion.fecha
                     val indiceDia =
-                        convertirDiaSemanaAIndice(calendario.get(Calendar.DAY_OF_WEEK))
+                        FechasUtil.convertirDiaSemanaAIndice(calendario.get(Calendar.DAY_OF_WEEK))
                     diasMarcados[indiceDia] = true
                 }
 
@@ -192,38 +193,6 @@ class InicioViewModel (
                 }
             }
         }
-    }
-
-    private fun obtenerRangoSemanaActual(): Pair<Long, Long> {
-        val inicio = Calendar.getInstance().apply {
-            firstDayOfWeek = Calendar.MONDAY
-            set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-
-        val fin = (inicio.clone() as Calendar).apply {
-            add(Calendar.DAY_OF_YEAR, 6)
-            set(Calendar.HOUR_OF_DAY, 23)
-            set(Calendar.MINUTE, 59)
-            set(Calendar.SECOND, 59)
-            set(Calendar.MILLISECOND, 999)
-        }
-
-        return inicio.timeInMillis to fin.timeInMillis
-    }
-
-    /** Convierte `Calendar.DAY_OF_WEEK` a índice 0..6 (lunes=0, ..., domingo=6). */
-    private fun convertirDiaSemanaAIndice(dayOfWeek: Int): Int = when (dayOfWeek) {
-        Calendar.MONDAY -> 0
-        Calendar.TUESDAY -> 1
-        Calendar.WEDNESDAY -> 2
-        Calendar.THURSDAY -> 3
-        Calendar.FRIDAY -> 4
-        Calendar.SATURDAY -> 5
-        else -> 6
     }
 
     /**

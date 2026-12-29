@@ -7,6 +7,7 @@ import com.litnook.domain.Libro
 import com.litnook.domain.Mascota
 import com.litnook.domain.Reto
 import com.litnook.domain.SesionLectura
+import com.litnook.util.FechasUtil
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -142,13 +143,11 @@ class HabitosViewModel(
         val minutosTotales = listaSesiones.sumOf { it.minutosLeidos }
         val paginasTotales = listaSesiones.sumOf { it.paginasAvanzadas }
 
-        val (inicioSemana, finSemana) = obtenerRangoSemanaActual()
+        val ahora = System.currentTimeMillis()
+        val (inicioSemana, finSemana) = FechasUtil.obtenerRangoSemanaActual()
         val paginasPorDia = MutableList(7) { 0 }
         val minutosPorDia = MutableList(7) { 0 }
 
-        val calendarioAhora = Calendar.getInstance()
-        val anioHoy = calendarioAhora.get(Calendar.YEAR)
-        val diaHoy = calendarioAhora.get(Calendar.DAY_OF_YEAR)
 
         var bloquesHoy = 0
         var minsHoy = 0
@@ -159,7 +158,7 @@ class HabitosViewModel(
 
             // Estadísticas de la semana actual
             if (sesion.fecha in inicioSemana..finSemana) {
-                val indiceDia = convertirDiaSemanaAIndice(
+                val indiceDia = FechasUtil.convertirDiaSemanaAIndice(
                     calendarioSesion.get(Calendar.DAY_OF_WEEK)
                 )
                 paginasPorDia[indiceDia] += sesion.paginasAvanzadas
@@ -167,10 +166,7 @@ class HabitosViewModel(
             }
 
             // Estadísticas de hoy (pestaña Estudio)
-            val esHoy = calendarioSesion.get(Calendar.YEAR) == anioHoy &&
-                    calendarioSesion.get(Calendar.DAY_OF_YEAR) == diaHoy
-
-            if (esHoy && sesion.minutosLeidos > 0) {
+            if (FechasUtil.esMismoDia(ahora, sesion.fecha) && sesion.minutosLeidos > 0) {
                 bloquesHoy += 1
                 minsHoy += sesion.minutosLeidos
             }
@@ -276,63 +272,13 @@ class HabitosViewModel(
                 }
 
                 // Se actualiza la experiencia y la racha de Nook
-                actualizarMascotaTrasLectura(ahora, xpGanada = minutos)
+                gestor.actualizarMascotaTrasLectura(minutos, ahora)
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(error = "Error al guardar la sesión: ${e.message}")
                 }
             }
         }
-    }
-
-    private suspend fun actualizarMascotaTrasLectura(ahoraMs: Long, xpGanada: Int) {
-        val mascota = gestor.obtenerMascotaUnaVez() ?: Mascota(
-            idMascota = 1,
-            nivel = 1,
-            experiencia = 0,
-            estadoAnimo = Mascota.ESTADO_NORMAL,
-            rachaDias = 0,
-            ultimaInteraccion = 0L
-        )
-
-        val calendarioAhora =
-            Calendar.getInstance().apply { timeInMillis = ahoraMs }
-        val calendarioUltimaInteraccion =
-            Calendar.getInstance().apply { timeInMillis = mascota.ultimaInteraccion }
-
-        val esMismoDia = mascota.ultimaInteraccion > 0L &&
-                calendarioAhora.get(Calendar.YEAR) == calendarioUltimaInteraccion.get(Calendar.YEAR) &&
-                calendarioAhora.get(Calendar.DAY_OF_YEAR) == calendarioUltimaInteraccion.get(
-            Calendar.DAY_OF_YEAR
-        )
-
-        val calendarioAyer = Calendar.getInstance().apply {
-            timeInMillis = ahoraMs
-            add(Calendar.DAY_OF_YEAR, -1)
-        }
-
-        val hayRachaAyer = mascota.ultimaInteraccion > 0L &&
-                calendarioAyer.get(Calendar.YEAR) == calendarioUltimaInteraccion.get(Calendar.YEAR) &&
-                calendarioAyer.get(Calendar.DAY_OF_YEAR) == calendarioUltimaInteraccion.get(Calendar.DAY_OF_YEAR)
-
-        val nuevaRacha = when {
-            esMismoDia -> mascota.rachaDias.coerceAtLeast(1)
-            hayRachaAyer -> mascota.rachaDias + 1
-            else -> 1
-        }
-
-        val nuevaExperiencia = mascota.experiencia + xpGanada
-        val nuevoNivel = (nuevaExperiencia / 100) + 1
-
-        gestor.guardarOActualizarMascota(
-            mascota.copy(
-                nivel = nuevoNivel,
-                experiencia = nuevaExperiencia,
-                estadoAnimo = Mascota.ESTADO_FELIZ,
-                rachaDias = nuevaRacha,
-                ultimaInteraccion = ahoraMs
-            )
-        )
     }
 
 
@@ -346,37 +292,6 @@ class HabitosViewModel(
         }
 
         return calendario.timeInMillis
-    }
-
-    private fun obtenerRangoSemanaActual(): Pair<Long, Long> {
-        val inicio = Calendar.getInstance().apply {
-            firstDayOfWeek = Calendar.MONDAY
-            set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-
-        val fin = (inicio.clone() as Calendar).apply {
-            add(Calendar.DAY_OF_YEAR, 6)
-            set(Calendar.HOUR_OF_DAY, 23)
-            set(Calendar.MINUTE, 59)
-            set(Calendar.SECOND, 59)
-            set(Calendar.MILLISECOND, 999)
-        }
-
-        return inicio.timeInMillis to fin.timeInMillis
-    }
-
-    private fun convertirDiaSemanaAIndice(diaDeLaSemana: Int): Int = when (diaDeLaSemana) {
-        Calendar.MONDAY -> 0
-        Calendar.TUESDAY -> 1
-        Calendar.WEDNESDAY -> 2
-        Calendar.THURSDAY -> 3
-        Calendar.FRIDAY -> 4
-        Calendar.SATURDAY -> 5
-        else -> 6
     }
 
     /**
@@ -394,8 +309,10 @@ class HabitosViewModel(
         return retos.map { reto ->
             val progresoCalculado = when (reto.tipoMeta) {
                 Reto.TIPO_LIBROS -> libros.count { libro ->
+                    val fechaFin = libro.fechaFinalizacion
                     libro.estadoLectura == Libro.ESTADO_LEIDO &&
-                    libro.fechaAgregado in reto.fechaInicio..reto.fechaFin
+                    fechaFin != null &&
+                    fechaFin in reto.fechaInicio..reto.fechaFin
                 }
 
                 Reto.TIPO_PAGINAS -> sesiones

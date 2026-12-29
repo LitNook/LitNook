@@ -15,6 +15,7 @@ import com.litnook.domain.LibroEstanteria
 import com.litnook.domain.Mascota
 import com.litnook.domain.Reto
 import com.litnook.domain.SesionLectura
+import com.litnook.util.FechasUtil
 import kotlinx.coroutines.flow.Flow
 import java.util.Calendar
 
@@ -378,28 +379,8 @@ class LitNookGestor (
             ultimaInteraccion = 0L
         )
 
-        val calendarioAhora =
-            Calendar.getInstance().apply { timeInMillis = ahoraMs }
-        val calendarioUltimaInteraccion =
-            Calendar.getInstance().apply { timeInMillis = mascota.ultimaInteraccion }
-
-        val leeMismoDia = mascota.ultimaInteraccion > 0L &&
-                calendarioAhora.get(Calendar.YEAR) == calendarioUltimaInteraccion.get(Calendar.YEAR) &&
-                calendarioAhora.get(Calendar.DAY_OF_YEAR) == calendarioUltimaInteraccion.get(
-            Calendar.DAY_OF_YEAR)
-
-
-        val calendarioAyer = Calendar.getInstance().apply {
-            timeInMillis = ahoraMs
-            add(Calendar.DAY_OF_YEAR, -1)
-        }
-
-        val leyoAyer = mascota.ultimaInteraccion > 0L &&
-                calendarioAyer.get(Calendar.YEAR) == calendarioUltimaInteraccion.get(Calendar.YEAR) &&
-                calendarioAyer.get(Calendar.DAY_OF_YEAR) == calendarioUltimaInteraccion.get(
-            Calendar.DAY_OF_YEAR)
-
-
+        val leeMismoDia = FechasUtil.esMismoDia(ahoraMs, mascota.ultimaInteraccion)
+        val leyoAyer = FechasUtil.esAyer(ahoraMs, mascota.ultimaInteraccion)
 
         val nuevaRacha = when {
             leeMismoDia -> mascota.rachaDias.coerceAtLeast(1)
