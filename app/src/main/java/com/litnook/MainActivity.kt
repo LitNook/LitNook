@@ -11,6 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.litnook.data.LitNookGestor
+import com.litnook.data.PreferenciasManager
 import com.litnook.data.local.DatosDemo
 import com.litnook.data.local.LitNookDatabase
 import com.litnook.ui.navigation.NavegacionApp
@@ -30,6 +31,7 @@ class MainActivity : ComponentActivity() {
             mascotaDao = database.mascotaDao(),
             retoDao = database.retoDao()
         )
+        val preferenciasManager = PreferenciasManager(this)
 
         // Temporal para tener datos de prueba en la base de datos
         lifecycleScope.launch {
@@ -43,6 +45,7 @@ class MainActivity : ComponentActivity() {
             LitNookTheme (darkTheme = modoOscuro){
                 NavegacionApp(
                     gestor = gestor,
+                    preferenciasManager = preferenciasManager,
                     modoOscuro = modoOscuro,
                     alCambiarTema = { modoOscuro = !modoOscuro}
                 )
