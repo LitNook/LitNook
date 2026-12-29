@@ -43,6 +43,7 @@ class DetalleLibroViewModel(
     private var libroJob: Job? = null
     private var estanteriasJob: Job? = null
     private var sesionesJob: Job? = null
+    private var idsEstanteriasJob: Job? = null
 
     /**
      * Carga la información de un libro, sus estanterías asociadas y su historial de lectura.
@@ -54,6 +55,7 @@ class DetalleLibroViewModel(
         libroJob?.cancel()
         estanteriasJob?.cancel()
         sesionesJob?.cancel()
+        idsEstanteriasJob?.cancel()
 
         libroJob = viewModelScope.launch {
             _uiState.update { it.copy(cargando = true, error = null) }
@@ -71,19 +73,14 @@ class DetalleLibroViewModel(
         }
 
         estanteriasJob = viewModelScope.launch {
-            gestor.obtenerEstanteriasConLibros().collect { listaEstanteriasConLibros ->
-                val todas = listaEstanteriasConLibros.map { it.estanteria }
-                val idsAsignados = listaEstanteriasConLibros
-                    .filter { rel -> rel.libros.any { it.idLibro  == idLibro } }
-                    .map { it.estanteria.idEstanteria }
-                    .toSet()
+            gestor.obtenerTodasLasEstanterias().collect { todas ->
+                _uiState.update { it.copy(todasLasEstanterias = todas) }
+            }
+        }
 
-                _uiState.update {
-                    it.copy(
-                        todasLasEstanterias = todas,
-                        idsEstanteriasDelLibro = idsAsignados
-                    )
-                }
+        idsEstanteriasJob = viewModelScope.launch {
+            gestor.obtenerIdsEstanteriasDeLibro(idLibro).collect { idsAsignados ->
+                _uiState.update { it.copy(idsEstanteriasDelLibro = idsAsignados.toSet()) }
             }
         }
 
