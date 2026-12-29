@@ -20,6 +20,7 @@ import androidx.room.PrimaryKey
  * @property estadoLectura Estado actual de lectura; se recomienda usar [ESTADO_POR_LEER], [ESTADO_LEYENDO] o [ESTADO_LEIDO].
  * @property valoracion Valoración personal asignada por el usuario.
  * @property fechaAgregado Marca de tiempo (en milisegundos) en la que se añadió el libro.
+ * @property fechaFinalizacion Marca de tiempo (en milisegundos) en la que se completó la lectura del libro o null si aún no se ha terminado.
  */
 @Entity (tableName = "libros")
 data class Libro(
@@ -34,7 +35,8 @@ data class Libro(
     val paginasLeidas: Int = 0,
     val estadoLectura: String = ESTADO_POR_LEER,
     val valoracion: Float = 0f,
-    val fechaAgregado: Long = System.currentTimeMillis()
+    val fechaAgregado: Long = System.currentTimeMillis(),
+    val fechaFinalizacion: Long? = null
 ) {
     /**
      * Estados posibles en los que se encuentra un libro. [estadoLectura]
