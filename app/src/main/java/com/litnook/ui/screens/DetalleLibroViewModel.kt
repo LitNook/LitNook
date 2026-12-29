@@ -6,6 +6,7 @@ import com.litnook.data.LitNookGestor
 import com.litnook.domain.Estanteria
 import com.litnook.domain.Libro
 import com.litnook.domain.SesionLectura
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,13 +40,22 @@ class DetalleLibroViewModel(
     /** Estado público de solo lectura que observa la pantalla.*/
     val uiState: StateFlow<DetalleLibroUiState> = _uiState.asStateFlow()
 
+    private var libroJob: Job? = null
+    private var estanteriasJob: Job? = null
+    private var sesionesJob: Job? = null
+
     /**
      * Carga la información de un libro, sus estanterías asociadas y su historial de lectura.
      *
      * @param idLibro Identificador único del libro.
      */
     fun cargarLibro(idLibro: Int) {
-        viewModelScope.launch {
+        //  Se cancelan las corrutinas previas si se vuelve a llamar a otro libro
+        libroJob?.cancel()
+        estanteriasJob?.cancel()
+        sesionesJob?.cancel()
+
+        libroJob = viewModelScope.launch {
             _uiState.update { it.copy(cargando = true, error = null) }
             try {
                 gestor.obtenerLibroPorId(idLibro).collect { libroEncontrado ->
@@ -60,7 +70,7 @@ class DetalleLibroViewModel(
             }
         }
 
-        viewModelScope.launch {
+        estanteriasJob = viewModelScope.launch {
             gestor.obtenerEstanteriasConLibros().collect { listaEstanteriasConLibros ->
                 val todas = listaEstanteriasConLibros.map { it.estanteria }
                 val idsAsignados = listaEstanteriasConLibros
@@ -78,7 +88,7 @@ class DetalleLibroViewModel(
         }
 
         // Observa el historial de sesiones de lectura de este libro
-        viewModelScope.launch {
+        sesionesJob = viewModelScope.launch {
             gestor.obtenerSesionesPorLibro(idLibro).collect { sesiones ->
                 _uiState.update {
                     it.copy(sesionesHistorial = sesiones)
@@ -96,7 +106,12 @@ class DetalleLibroViewModel(
      */
     fun actualizarPaginasLeidas(nuevasPaginas: Int) {
         val libroActual = _uiState.value.libro ?: return
-        val paginasValidas = nuevasPaginas.coerceIn(0, maxOf(libroActual.paginasTotales, nuevasPaginas))
+
+        val paginasValidas = if (libroActual.paginasTotales > 0) {
+            nuevasPaginas.coerceIn(0, libroActual.paginasTotales)
+        } else {
+            nuevasPaginas.coerceAtLeast(0)
+        }
 
         val nuevoEstado = when {
             libroActual.paginasTotales in 1..paginasValidas -> Libro.ESTADO_LEIDO
@@ -104,9 +119,16 @@ class DetalleLibroViewModel(
             else -> Libro.ESTADO_POR_LEER
         }
 
+        val nuevaFechaFin = if (nuevoEstado == Libro.ESTADO_LEIDO) {
+            libroActual.fechaFinalizacion ?: System.currentTimeMillis()
+        } else {
+            null
+        }
+
         val libroActualizado = libroActual.copy (
             paginasLeidas = paginasValidas,
-            estadoLectura = nuevoEstado
+            estadoLectura = nuevoEstado,
+            fechaFinalizacion = nuevaFechaFin
         )
 
         viewModelScope.launch {
@@ -127,11 +149,18 @@ class DetalleLibroViewModel(
             libroActual.paginasLeidas
         }
 
+        val nuevaFechaFin = if (nuevoEstado == Libro.ESTADO_LEIDO) {
+            libroActual.fechaFinalizacion ?: System.currentTimeMillis()
+        } else {
+            null
+        }
+
         viewModelScope.launch {
             gestor.actualizarLibro(
                 libroActual.copy(
                     estadoLectura = nuevoEstado,
-                    paginasLeidas = paginasAjustadas
+                    paginasLeidas = paginasAjustadas,
+                    fechaFinalizacion = nuevaFechaFin
                 )
             )
         }
