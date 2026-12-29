@@ -16,6 +16,7 @@ import com.litnook.domain.Mascota
 import com.litnook.domain.Reto
 import com.litnook.domain.SesionLectura
 import kotlinx.coroutines.flow.Flow
+import java.util.Calendar
 
 /**
  * Fachada / gestor central de datos de **LitNook** (capa `data`).
@@ -362,5 +363,63 @@ class LitNookGestor (
         )
 
         return respuesta.items?.firstOrNull()?.toLibro()
+    }
+
+    suspend fun actualizarMascotaTrasLectura(
+        minutosLeidos: Int = 0,
+        ahoraMs: Long = System.currentTimeMillis()
+    ) {
+        val mascota = obtenerMascotaUnaVez() ?: Mascota(
+            idMascota = 1,
+            nivel = 1,
+            experiencia = 0,
+            estadoAnimo = Mascota.ESTADO_NORMAL,    // valor por defecto
+            rachaDias = 0,
+            ultimaInteraccion = 0L
+        )
+
+        val calendarioAhora =
+            Calendar.getInstance().apply { timeInMillis = ahoraMs }
+        val calendarioUltimaInteraccion =
+            Calendar.getInstance().apply { timeInMillis = mascota.ultimaInteraccion }
+
+        val leeMismoDia = mascota.ultimaInteraccion > 0L &&
+                calendarioAhora.get(Calendar.YEAR) == calendarioUltimaInteraccion.get(Calendar.YEAR) &&
+                calendarioAhora.get(Calendar.DAY_OF_YEAR) == calendarioUltimaInteraccion.get(
+            Calendar.DAY_OF_YEAR)
+
+
+        val calendarioAyer = Calendar.getInstance().apply {
+            timeInMillis = ahoraMs
+            add(Calendar.DAY_OF_YEAR, -1)
+        }
+
+        val leyoAyer = mascota.ultimaInteraccion > 0L &&
+                calendarioAyer.get(Calendar.YEAR) == calendarioUltimaInteraccion.get(Calendar.YEAR) &&
+                calendarioAyer.get(Calendar.DAY_OF_YEAR) == calendarioUltimaInteraccion.get(
+            Calendar.DAY_OF_YEAR)
+
+
+
+        val nuevaRacha = when {
+            leeMismoDia -> mascota.rachaDias.coerceAtLeast(1)
+            leyoAyer -> mascota.rachaDias + 1
+            else -> 1
+        }
+
+        // Sistema de experiencia posible reworkeo tras MVP
+        val nuevaExperiencia =  // se permiten 0 minutos leídos
+            mascota.experiencia + minutosLeidos.coerceAtLeast(0)
+        val nuevoNivel = (nuevaExperiencia / 100) + 1
+
+        guardarOActualizarMascota(
+            mascota.copy(
+                nivel = nuevoNivel,
+                experiencia = nuevaExperiencia,
+                estadoAnimo = Mascota.ESTADO_FELIZ,
+                rachaDias = nuevaRacha,
+                ultimaInteraccion = ahoraMs
+            )
+        )
     }
 }

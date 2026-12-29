@@ -181,6 +181,7 @@ class DetalleLibroViewModel(
             )
 
             gestor.insertarSesionLectura(nuevaSesion)
+            gestor.actualizarMascotaTrasLectura(minutosLeidos = minutosLeidos)
 
             if (paginasAvanzadas > 0) {
                 actualizarPaginasLeidas(libroActual.paginasLeidas + paginasAvanzadas)
