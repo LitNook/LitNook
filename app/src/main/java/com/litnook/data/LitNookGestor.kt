@@ -56,7 +56,7 @@ class LitNookGestor (
      *
      * @param libro Entidad [Libro] a borrar.
      */
-    suspend fun eliminarlLibro(libro:Libro) = libroDao.eliminarLibro(libro)
+    suspend fun eliminarLibro(libro:Libro) = libroDao.eliminarLibro(libro)
 
     /**
      * Obtiene todos los libros ordenados por fecha de alta descendente.

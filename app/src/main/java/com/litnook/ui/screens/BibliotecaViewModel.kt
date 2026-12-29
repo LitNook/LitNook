@@ -138,7 +138,7 @@ class BibliotecaViewModel (
      */
     fun eliminarLibro(libro: Libro) {
         viewModelScope.launch {
-            gestor.eliminarlLibro(libro)
+            gestor.eliminarLibro(libro)
         }
     }
     /**
