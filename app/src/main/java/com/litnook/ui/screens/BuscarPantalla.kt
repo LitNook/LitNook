@@ -311,6 +311,7 @@ fun BuscarPantalla(
                     paginasLeidas = 0,
                     paginasTotales = libro.paginasTotales,
                     etiquetaEstado = "Disponible",
+                    mostrarProgreso = false,
                     alPulsar = {
 
                     },

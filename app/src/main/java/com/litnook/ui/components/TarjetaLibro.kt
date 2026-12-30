@@ -66,7 +66,8 @@ fun TarjetaLibro(
     etiquetaEstado: String? = null,
     alPulsar: () -> Unit = {},
     modifier: Modifier = Modifier,
-    alAgregar: (() -> Unit)? = null
+    alAgregar: (() -> Unit)? = null,
+    mostrarProgreso: Boolean = true
 ) {
     Card(
         modifier = modifier
@@ -147,8 +148,12 @@ fun TarjetaLibro(
                     overflow = TextOverflow.Ellipsis
 
                 )
-                //Barra de progreso
-                if (paginasTotales > 0) {
+
+                //Barra de progreso si está leyendo
+                val estaLeyendo = etiquetaEstado.equals("Leyendo", ignoreCase = true) ||
+                        etiquetaEstado.equals("Leyendo ahora", ignoreCase = true)
+
+                if (mostrarProgreso && paginasTotales > 0 && (estaLeyendo || paginasLeidas > 0)) {
                     Spacer(modifier = Modifier.height(4.dp))
 
                     // Calculamos el porcentaje entre 0.0f y 1.0f evitando divisiones erróneas
