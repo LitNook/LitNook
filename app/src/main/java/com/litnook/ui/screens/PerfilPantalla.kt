@@ -41,7 +41,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
@@ -73,6 +72,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.ui.Alignment
+
 /**
  * Pantalla de Perfil y Ajustes de LitNook (T-11).
  *
@@ -96,13 +97,21 @@ fun PerfilPantalla(
     librosLeidosAnio: Int = 12,
     metaAnual: Int = 24,
     paletaActual: PaletaAmbiente = PaletaAmbiente.MINIMAL,
-    alCambiarPaleta: (PaletaAmbiente) -> Unit = {}
+    alCambiarPaleta: (PaletaAmbiente) -> Unit = {},
+    bioUsuario: String = "",
+    alCambiarBio: (String) -> Unit = {}
+
 ) {
     // Estado local para previsualizar el nombre en la pantalla y el nombre
     var nombreActual by remember(nombreUsuario) { mutableStateOf(nombreUsuario) }
     var editandoNombre by remember { mutableStateOf(false) }
     var nombreInput by remember { mutableStateOf("") }
     val focusRequester = remember { FocusRequester() }
+
+    //Frase bio del usuario
+    var bioActual by remember(bioUsuario) { mutableStateOf(bioUsuario) }
+    var editandoBio by remember { mutableStateOf(false) }
+    var bioInput by remember { mutableStateOf("") }
 
     // Avatares disponibles de Nook (selector interactivo)
     val avataresDisponibles = remember {
@@ -204,7 +213,7 @@ fun PerfilPantalla(
                                 )
                             }
 
-                            //Icono abajo a la izquierda indicando que se puede editar la foto
+                            //Icono abajo a la derecha indicando que se puede editar la foto
                             Surface(
                                 onClick = { mostrarSelectorAvatar = true },
                                 shape = CircleShape,
@@ -212,7 +221,7 @@ fun PerfilPantalla(
                                 border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface),
                                 modifier = Modifier
                                     .size(26.dp)
-                                    .align(Alignment.BottomStart)
+                                    .align(Alignment.BottomEnd)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
@@ -394,6 +403,80 @@ fun PerfilPantalla(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        // Bio editable (tocar para escribir una frase o cita)
+                        if (editandoBio) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                BasicTextField(
+                                    value = bioInput,
+                                    onValueChange = { if (it.length <= 80) bioInput = it },
+                                    maxLines = 2,
+                                    textStyle = MaterialTheme.typography.bodySmall.copy(
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        textAlign = TextAlign.Center
+                                    ),
+                                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                    keyboardActions = KeyboardActions(
+                                        onDone = {
+                                            val limpia = bioInput.trim()
+                                            bioActual = limpia
+                                            alCambiarBio(limpia)
+                                            editandoBio = false
+                                        }
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .background(
+                                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                            shape = RoundedCornerShape(10.dp)
+                                        )
+                                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                                )
+                                IconButton(
+                                    onClick = {
+                                        val limpia = bioInput.trim()
+                                        bioActual = limpia
+                                        alCambiarBio(limpia)
+                                        editandoBio = false
+                                    },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = "Guardar bio",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        } else {
+                            Text(
+                                text = if (bioActual.isNotBlank()) {
+                                    "«$bioActual»"
+                                } else {
+                                    "Añade tu frase o cita favorita..."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (bioActual.isNotBlank()) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f)
+                                },
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .padding(top = 6.dp, start = 16.dp, end = 16.dp)
+                                    .clickable {
+                                        bioInput = bioActual
+                                        editandoBio = true
+                                    }
+                            )
+                        }
                     }
 
                     //Meta anual de lectura ocupando todo el ancho debajo
