@@ -1,4 +1,4 @@
-package com.litnook.ui.sreens
+package com.litnook.ui.srceens
 
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
@@ -64,6 +64,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.outlined.Palette
 /**
  * Pantalla de Perfil y Ajustes de LitNook (T-11).
  *
@@ -418,9 +421,116 @@ fun PerfilPantalla(
                     }
                 }
             }
+
+    }
+        //Tarjeta selector de temas
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                border = BorderStroke(
+                    0.5.dp,
+                    MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Palette,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = "Paleta de ambiente",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Elige el estilo visual de tu refugio",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    // Carrusel horizontal con todos los temas de PaletaAmbiente
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        contentPadding = PaddingValues(vertical = 2.dp)
+                    ) {
+                        items(PaletaAmbiente.entries) { paleta ->
+                            val seleccionada = paleta == paletaActual
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.clickable { alCambiarPaleta(paleta) }
+                            ) {
+                                // Círculo bicolor: fondo (acento) + centro (muestra principal)
+                                Box(
+                                    modifier = Modifier
+                                        .size(46.dp)
+                                        .clip(CircleShape)
+                                        .background(paleta.colorAcento)
+                                        .border(
+                                            width = if (seleccionada) 2.5.dp else 1.dp,
+                                            color = if (seleccionada) {
+                                                MaterialTheme.colorScheme.tertiary
+                                            } else {
+                                                MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+                                            },
+                                            shape = CircleShape
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(22.dp)
+                                            .clip(CircleShape)
+                                            .background(paleta.colorMuestra)
+                                    )
+                                }
+
+                                Text(
+                                    text = paleta.nombreVisible,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (seleccionada) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (seleccionada) {
+                                        MaterialTheme.colorScheme.onSurface
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
-    }
+}
+
 
 
 @Preview(showBackground = true, name = "Perfil - Modo Claro")
