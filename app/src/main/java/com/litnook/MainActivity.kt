@@ -17,6 +17,7 @@ import com.litnook.data.local.LitNookDatabase
 import com.litnook.ui.navigation.NavegacionApp
 import com.litnook.ui.theme.LitNookTheme
 import kotlinx.coroutines.launch
+import com.litnook.ui.theme.PaletaAmbiente
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,13 +42,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             val temaSistema = isSystemInDarkTheme() //Detecta de que tema está el movil al inciar
             var modoOscuro by rememberSaveable { mutableStateOf(temaSistema) }
+            var paletaActual by rememberSaveable { mutableStateOf(PaletaAmbiente.MINIMAL) }
 
-            LitNookTheme (darkTheme = modoOscuro){
+            LitNookTheme (
+                darkTheme = modoOscuro,
+                paleta = paletaActual){
                 NavegacionApp(
                     gestor = gestor,
                     preferenciasManager = preferenciasManager,
                     modoOscuro = modoOscuro,
-                    alCambiarTema = { modoOscuro = !modoOscuro}
+                    alCambiarTema = { modoOscuro = !modoOscuro},
+                    paletaActual = paletaActual,
+                    alCambiarPaleta = { paletaActual = it }
                 )
             }
         }

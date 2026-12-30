@@ -1,4 +1,4 @@
-package com.litnook.ui.srceens
+package com.litnook.ui.screens
 
 
 import androidx.compose.material.icons.outlined.CloudDownload

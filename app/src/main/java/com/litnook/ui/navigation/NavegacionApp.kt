@@ -56,7 +56,8 @@ import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.hazeChild
 import com.litnook.ui.screens.HabitosPantalla
 import com.litnook.ui.screens.HabitosViewModel
-
+import com.litnook.ui.screens.PerfilPantalla
+import com.litnook.ui.theme.PaletaAmbiente
 /**
  * Composable principal que actúa como estructura base (contenedor) de toda la aplicación.
  * Combina una barra de navegación inferior (NavigationBar) con un gestor de rutas (NavHost)
@@ -69,7 +70,9 @@ fun NavegacionApp(
     //Cambiar modo oscuro o claro pantalla principal
     modoOscuro: Boolean = false,
     alCambiarTema: () -> Unit = {},
-    alAbrirLibro: (LibroPrueba) -> Unit = {}
+    alAbrirLibro: (LibroPrueba) -> Unit = {},
+    paletaActual: PaletaAmbiente = PaletaAmbiente.MINIMAL,
+    alCambiarPaleta: (PaletaAmbiente) -> Unit = {}
 ){
 
 
@@ -283,7 +286,10 @@ fun NavegacionApp(
                 }
             }
             composable(RutaPrincipal.Perfil.ruta) {
-                PantallaProvisional(nombre = "Perfil y Ajustes")
+                PerfilPantalla(
+                    paletaActual = paletaActual,
+                    alCambiarPaleta = alCambiarPaleta
+                )
             }
 
             composable("estanteria/{id}/{nombre}") { backStackEntry ->
