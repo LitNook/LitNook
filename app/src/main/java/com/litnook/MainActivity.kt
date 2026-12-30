@@ -42,16 +42,27 @@ class MainActivity : ComponentActivity() {
         setContent {
             val temaSistema = isSystemInDarkTheme() //Detecta de que tema está el movil al inciar
             var modoOscuro by rememberSaveable { mutableStateOf(temaSistema) }
-            var paletaActual by rememberSaveable { mutableStateOf(PaletaAmbiente.MINIMAL) }
-
+            var paletaActual by rememberSaveable {
+                mutableStateOf(
+                    if (temaSistema) PaletaAmbiente.VIOLET_DUSK else PaletaAmbiente.MINIMAL
+                )
+            }
             LitNookTheme (
                 darkTheme = modoOscuro,
-                paleta = paletaActual){
+                paleta = paletaActual
+            ){
                 NavegacionApp(
                     gestor = gestor,
                     preferenciasManager = preferenciasManager,
                     modoOscuro = modoOscuro,
-                    alCambiarTema = { modoOscuro = !modoOscuro},
+                    alCambiarTema = {
+                        modoOscuro = !modoOscuro
+                    paletaActual = if (modoOscuro){
+                        PaletaAmbiente.VIOLET_DUSK
+                    } else {
+                        PaletaAmbiente.MINIMAL
+                    }
+                    },
                     paletaActual = paletaActual,
                     alCambiarPaleta = { paletaActual = it }
                 )
