@@ -20,13 +20,21 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +47,16 @@ import androidx.compose.ui.unit.dp
 import com.litnook.R
 import com.litnook.ui.theme.LitNookTheme
 import com.litnook.ui.theme.PaletaAmbiente
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 /**
  * Pantalla de Perfil y Ajustes de LitNook (T-11).
  *
@@ -56,14 +74,30 @@ import com.litnook.ui.theme.PaletaAmbiente
  */
 @Composable
 fun PerfilPantalla(
-    nombreUsuario: String = "Rebeca",
+    nombreUsuario: String = "",
+    alCambiarNombre: (String) -> Unit = {},
     nivelNook: Int = 3,
     librosLeidosAnio: Int = 12,
     metaAnual: Int = 24,
     paletaActual: PaletaAmbiente = PaletaAmbiente.MINIMAL,
     alCambiarPaleta: (PaletaAmbiente) -> Unit = {}
 ) {
+    // Estado local para previsualizar el nombre en la pantalla y controlar el diálogo de edición
+    var nombreActual by remember(nombreUsuario) { mutableStateOf(nombreUsuario) }
+    var editandoNombre by remember { mutableStateOf(false) }
+    var nombreInput by remember { mutableStateOf("") }
+    val focusRequester = remember { FocusRequester() }
+
+    // Al entrar en modo edición, enfocamos el campo automáticamente para abrir el teclado y editar nombre
+    LaunchedEffect(editandoNombre) {
+        if (editandoNombre) {
+            focusRequester.requestFocus()
+        }
+    }
+
+
     val progresoMeta = if (metaAnual > 0) {
+
         (librosLeidosAnio.toFloat() / metaAnual.toFloat()).coerceIn(0f, 1f)
     } else 0f
 
@@ -114,7 +148,7 @@ fun PerfilPantalla(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // 1. Avatar circular centrado y más grande
+                    //Avatar circular centrado
                     Box(
                         modifier = Modifier
                             .size(88.dp)
@@ -142,20 +176,81 @@ fun PerfilPantalla(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            if (editandoNombre) {
+                                BasicTextField(
+                                    value = nombreInput,
+                                    onValueChange = { nombreInput = it },
+                                    singleLine = true,
+                                    textStyle = MaterialTheme.typography.titleLarge.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        textAlign = TextAlign.Center
+                                    ),
+                                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                    keyboardActions = KeyboardActions(
+                                        onDone = {
+                                            val limpio = nombreInput.trim()
+                                            nombreActual = limpio
+                                            alCambiarNombre(limpio)
+                                            editandoNombre = false
+                                        }
+                                    ),
+                                    modifier = Modifier
+                                        .focusRequester(focusRequester)
+                                        .padding(horizontal = 4.dp)
+                            )
+                            IconButton(
+                                onClick = {
+                                    val limpio = nombreInput.trim()
+                                   nombreActual = limpio
+                                    alCambiarNombre(limpio)
+                                    editandoNombre = false
+                                },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = "Guardar nombre",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            } else {
+                                Text(
+                                    text = if (nombreActual.isNotBlank()) nombreActual else "Lector",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                IconButton(
+                                    onClick = {
+                                        nombreInput = nombreActual
+                                        editandoNombre = true
+                                    },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Edit,
+                                    contentDescription = "Editar nombre",
+                                    tint = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                        }
+
+                        //Subtitulo debajo del nombre
                         Text(
-                            text = nombreUsuario,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "Compañera de Nook · Nv. $nivelNook",
+                            text = "Leyendo con Nook · Nv. $nivelNook",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(4.dp))
 
                     //Meta anual de lectura ocupando todo el ancho debajo
                     Column(
@@ -193,7 +288,8 @@ fun PerfilPantalla(
             }
         }
     }
-}
+    }
+
 
 @Preview(showBackground = true, name = "Perfil - Modo Claro")
 @Preview(
