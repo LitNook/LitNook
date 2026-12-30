@@ -57,6 +57,13 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.material3.DropdownMenu
 /**
  * Pantalla de Perfil y Ajustes de LitNook (T-11).
  *
@@ -82,11 +89,23 @@ fun PerfilPantalla(
     paletaActual: PaletaAmbiente = PaletaAmbiente.MINIMAL,
     alCambiarPaleta: (PaletaAmbiente) -> Unit = {}
 ) {
-    // Estado local para previsualizar el nombre en la pantalla y controlar el diálogo de edición
+    // Estado local para previsualizar el nombre en la pantalla y el nombre
     var nombreActual by remember(nombreUsuario) { mutableStateOf(nombreUsuario) }
     var editandoNombre by remember { mutableStateOf(false) }
     var nombreInput by remember { mutableStateOf("") }
     val focusRequester = remember { FocusRequester() }
+
+    // Avatares disponibles de Nook (selector interactivo)
+    val avataresDisponibles = remember {
+        listOf(
+            R.drawable.nook_base,
+            R.drawable.nook_happy,
+            R.drawable.nook_lado,
+            R.drawable.nook_close
+        )
+    }
+    var avatarSeleccionado by remember { mutableIntStateOf(R.drawable.nook_base) }
+    var mostrarSelectorAvatar by remember { mutableStateOf(false) }
 
     // Al entrar en modo edición, enfocamos el campo automáticamente para abrir el teclado y editar nombre
     LaunchedEffect(editandoNombre) {
@@ -148,28 +167,141 @@ fun PerfilPantalla(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    //Avatar circular centrado
-                    Box(
-                        modifier = Modifier
-                            .size(88.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .border(
-                                width = 1.5.dp,
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
-                                shape = CircleShape
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.nook_base),
-                            contentDescription = "Avatar de Nook",
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(8.dp),
-                            contentScale = ContentScale.Fit
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            //Avatar circular centrado (tocar para abrir el selector)
+                            Box(
+                                modifier = Modifier
+                                    .size(88.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                                    .border(
+                                        width = 1.5.dp,
+                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
+                                        shape = CircleShape
+                                    )
+                                    .clickable { mostrarSelectorAvatar = true },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Image(
+                                    painter = painterResource(id = avatarSeleccionado),
+                                    contentDescription = "Avatar de Nook",
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(8.dp),
+                                    contentScale = ContentScale.Fit
+                                )
+                            }
+
+                            //Icono abajo a la izquierda indicando que se puede editar la foto
+                            Surface(
+                                onClick = { mostrarSelectorAvatar = true },
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primary,
+                                border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface),
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .align(Alignment.BottomStart)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Edit, // o Icons.Outlined.PhotoCamera
+                                        contentDescription = "Cambiar foto de perfil",
+                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                }
+                            }
+
+                            //Ventana selector de icono
+
+                        DropdownMenu(
+                            expanded = mostrarSelectorAvatar,
+                            onDismissRequest = { mostrarSelectorAvatar = false },
+                            shape = RoundedCornerShape(20.dp),
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(
+                                width = 0.8.dp,
+                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                // Fila con los 4 avatares de Nook en forma de icono
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    avataresDisponibles.forEach { resId ->
+                                        val seleccionado = resId == avatarSeleccionado
+                                        Box(
+                                            modifier = Modifier
+                                                .size(48.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                                .border(
+                                                    width = if (seleccionado) 2.dp else 1.dp,
+                                                    color = if (seleccionado) {
+                                                        MaterialTheme.colorScheme.primary
+                                                    } else {
+                                                        MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                                                    },
+                                                    shape = CircleShape
+                                                )
+                                                .clickable {
+                                                    avatarSeleccionado = resId
+                                                    mostrarSelectorAvatar = false
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Image(
+                                                painter = painterResource(id = resId),
+                                                contentDescription = "Opción de avatar Nook",
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .padding(5.dp),
+                                                contentScale = ContentScale.Fit
+                                            )
+                                        }
+                                    }
+                                }
+
+                                HorizontalDivider(
+                                    thickness = 0.5.dp,
+                                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                                )
+
+                                // Botón maquetado para subir foto propia desde la galería
+                                OutlinedButton(
+                                    onClick = {
+                                        // TODO: Conectar ActivityResultContracts.PickVisualMedia y AsyncImage (Coil)
+                                        mostrarSelectorAvatar = false
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(
+                                        width = 0.8.dp,
+                                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                                    ),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.PhotoLibrary,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "Subir foto",
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
+
+                            }
+                        }
                     }
+
 
                     //Nombre y nivel centrados debajo del avatar
                     Column(
