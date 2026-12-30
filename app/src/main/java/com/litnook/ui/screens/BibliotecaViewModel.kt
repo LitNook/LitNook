@@ -128,17 +128,25 @@ class BibliotecaViewModel (
      */
     fun agregarLibro(libro: Libro) {
         viewModelScope.launch {
-            gestor.insertarLibro(libro)
+            try {
+                gestor.insertarLibro(libro)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(error = "No se pudo insertar el libro: ${e.message}") }
+            }
         }
     }
     /**
-     * Elimina un libro existente de la biblioteca local).
+     * Elimina un libro existente de la biblioteca local.
      *
      * @param libro Instancia de [Libro] que se desea borrar.
      */
     fun eliminarLibro(libro: Libro) {
         viewModelScope.launch {
-            gestor.eliminarlLibro(libro)
+            try {
+                gestor.eliminarLibro(libro)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(error = "No se pudo eliminar el libro: ${e.message}") }
+            }
         }
     }
     /**

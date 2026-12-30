@@ -15,7 +15,9 @@ import com.litnook.domain.LibroEstanteria
 import com.litnook.domain.Mascota
 import com.litnook.domain.Reto
 import com.litnook.domain.SesionLectura
+import com.litnook.util.FechasUtil
 import kotlinx.coroutines.flow.Flow
+import java.util.Calendar
 
 /**
  * Fachada / gestor central de datos de **LitNook** (capa `data`).
@@ -56,7 +58,7 @@ class LitNookGestor (
      *
      * @param libro Entidad [Libro] a borrar.
      */
-    suspend fun eliminarlLibro(libro:Libro) = libroDao.eliminarLibro(libro)
+    suspend fun eliminarLibro(libro:Libro) = libroDao.eliminarLibro(libro)
 
     /**
      * Obtiene todos los libros ordenados por fecha de alta descendente.
@@ -362,5 +364,43 @@ class LitNookGestor (
         )
 
         return respuesta.items?.firstOrNull()?.toLibro()
+    }
+
+    suspend fun actualizarMascotaTrasLectura(
+        minutosLeidos: Int = 0,
+        ahoraMs: Long = System.currentTimeMillis()
+    ) {
+        val mascota = obtenerMascotaUnaVez() ?: Mascota(
+            idMascota = 1,
+            nivel = 1,
+            experiencia = 0,
+            estadoAnimo = Mascota.ESTADO_NORMAL,    // valor por defecto
+            rachaDias = 0,
+            ultimaInteraccion = 0L
+        )
+
+        val leeMismoDia = FechasUtil.esMismoDia(ahoraMs, mascota.ultimaInteraccion)
+        val leyoAyer = FechasUtil.esAyer(ahoraMs, mascota.ultimaInteraccion)
+
+        val nuevaRacha = when {
+            leeMismoDia -> mascota.rachaDias.coerceAtLeast(1)
+            leyoAyer -> mascota.rachaDias + 1
+            else -> 1
+        }
+
+        // Sistema de experiencia posible reworkeo tras MVP
+        val nuevaExperiencia =  // se permiten 0 minutos leídos
+            mascota.experiencia + minutosLeidos.coerceAtLeast(0)
+        val nuevoNivel = (nuevaExperiencia / 100) + 1
+
+        guardarOActualizarMascota(
+            mascota.copy(
+                nivel = nuevoNivel,
+                experiencia = nuevaExperiencia,
+                estadoAnimo = Mascota.ESTADO_FELIZ,
+                rachaDias = nuevaRacha,
+                ultimaInteraccion = ahoraMs
+            )
+        )
     }
 }

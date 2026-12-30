@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.litnook.data.LitNookGestor
 import com.litnook.domain.Libro
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,12 +37,19 @@ data class EstanteriaUiState(
  */
 class EstanteriaViewModel(
     private val gestor: LitNookGestor
-): ViewModel() {
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(EstanteriaUiState())
     val uiState: StateFlow<EstanteriaUiState> = _uiState.asStateFlow()
 
+    private var estanteriaJob: Job? = null
+    private var librosJob: Job? = null
+
     fun cargarEstanteria(idEstanteria: Int, nombreEstanteria: String) {
+        // Cancelamos cualquier corrutina que pudiera haberse quedado activa para evitar duplicidad
+        estanteriaJob?.cancel()
+        librosJob?.cancel()
+
         _uiState.update {
             it.copy(
                 idEstanteria = idEstanteria,
@@ -52,7 +60,7 @@ class EstanteriaViewModel(
         }
 
         // Observa la estantería y sus libros
-        viewModelScope.launch {
+        estanteriaJob = viewModelScope.launch {
             try {
                 gestor.obtenerEstanteriaConLibrosPorId(idEstanteria).collect { relacion ->
                     _uiState.update {
@@ -71,14 +79,15 @@ class EstanteriaViewModel(
                     )
                 }
             }
+        }
 
-            // Observa todos los libros guardados para poder añadirlos o quitarlos
-            viewModelScope.launch {
-                gestor.obtenerTodosLosLibros().collect { listaCompleta ->
-                    _uiState.update { it.copy(todosLosLibros = listaCompleta) }
-                }
+        // Observa todos los libros guardados para poder añadirlos o quitarlos
+        librosJob = viewModelScope.launch {
+            gestor.obtenerTodosLosLibros().collect { listaCompleta ->
+                _uiState.update { it.copy(todosLosLibros = listaCompleta) }
             }
         }
+
     }
 
     /**
@@ -99,6 +108,12 @@ class EstanteriaViewModel(
             } else {
                 gestor.vincularLibroEstanteria(idLibro, idEstanteria)
             }
+        }
+    }
+
+    fun limpiarError() {
+        _uiState.update {
+            it.copy(error = null)
         }
     }
 }

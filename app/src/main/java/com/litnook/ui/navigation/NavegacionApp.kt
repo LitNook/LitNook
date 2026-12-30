@@ -39,6 +39,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.litnook.data.LitNookGestor
+import com.litnook.data.PreferenciasManager
 import com.litnook.ui.screens.BibliotecaViewModel
 import com.litnook.ui.screens.BuscarPantallaViewModel
 import com.litnook.ui.screens.DetalleLibroPantalla
@@ -54,6 +55,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.hazeChild
 import com.litnook.ui.screens.HabitosPantalla
+import com.litnook.ui.screens.HabitosViewModel
 
 /**
  * Composable principal que actúa como estructura base (contenedor) de toda la aplicación.
@@ -63,6 +65,7 @@ import com.litnook.ui.screens.HabitosPantalla
 @Composable
 fun NavegacionApp(
     gestor: LitNookGestor? = null,
+    preferenciasManager: PreferenciasManager? = null,
     //Cambiar modo oscuro o claro pantalla principal
     modoOscuro: Boolean = false,
     alCambiarTema: () -> Unit = {},
@@ -76,8 +79,12 @@ fun NavegacionApp(
     val entradaActual by controladorNavegacion.currentBackStackEntryAsState()
     val rutaActual = entradaActual?.destination?.route
     val hazeState = remember { HazeState() }
-    val factory  = remember(gestor) {
-        gestor?.let { LitNookViewModelFactory(it) }
+    val factory: LitNookViewModelFactory? = remember(gestor, preferenciasManager) {
+        if (gestor != null && preferenciasManager != null) {
+            LitNookViewModelFactory(gestor, preferenciasManager)
+        } else {
+            null
+        }
     }
 
     Scaffold(
@@ -259,7 +266,21 @@ fun NavegacionApp(
                 }
             }
             composable(RutaPrincipal.Habitos.ruta) {
-                HabitosPantalla()
+                if (factory != null) {
+                    val habitosViewModel: HabitosViewModel = viewModel(factory = factory)
+                    val uiState by habitosViewModel.uiState.collectAsState()
+
+
+                    HabitosPantalla(
+                        uiState = uiState,
+                        alCrearReto = habitosViewModel::agregarReto,
+                        alActualizarReto = habitosViewModel::actualizarReto,
+                        alEliminarReto = habitosViewModel::eliminarReto,
+                        alRegistrarSesionEstudio = habitosViewModel::registrarSesionEstudio
+                    )
+                } else {
+                    HabitosPantalla()
+                }
             }
             composable(RutaPrincipal.Perfil.ruta) {
                 PantallaProvisional(nombre = "Perfil y Ajustes")

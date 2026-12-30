@@ -11,6 +11,7 @@ import androidx.room.PrimaryKey
  *
  * @property idReto Identificador único autogenerado de la entidad.
  * @property titulo Nombre descriptivo del reto.
+ * @property periodo periodo Periodicidad del reto; [PERIODO_ANUAL], [PERIODO_MENSUAL], [PERIODO_SEMANAL] o [PERIODO_LIBRE].
  * @property tipoMeta Tipo de objetivo del reto; se recomienda usar [TIPO_LIBROS] o [TIPO_PAGINAS].
  * @property objetivoCantidad Cantidad total que debe alcanzarse para completar el reto.
  * @property progresoActual Cantidad acumulada hasta el momento.
@@ -23,6 +24,7 @@ data class Reto (
     @PrimaryKey (autoGenerate = true)
     val idReto: Int = 0,
     val titulo: String,
+    val periodo: String = PERIODO_MENSUAL,
     val tipoMeta: String = TIPO_LIBROS,
     val objetivoCantidad: Int,
     val progresoActual: Int = 0,
@@ -35,6 +37,12 @@ data class Reto (
      */
     companion object {
         const val TIPO_LIBROS = "LIBROS"
-        const val TIPO_PAGINAS = "PAGINA"
+        const val TIPO_PAGINAS = "PAGINAS"
+        const val TIPO_MINUTOS = "MINUTOS"
+
+        const val PERIODO_ANUAL = "Anual"
+        const val PERIODO_MENSUAL = "Mensual"
+        const val PERIODO_SEMANAL = "Semanal"
+        const val PERIODO_LIBRE = "Libre"
     }
 }

@@ -6,6 +6,7 @@ import com.litnook.data.LitNookGestor
 import com.litnook.domain.Libro
 import com.litnook.domain.Mascota
 import com.litnook.domain.SesionLectura
+import com.litnook.util.FechasUtil
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -95,7 +96,7 @@ class InicioViewModel (
                         experiencia = 0,
                         estadoAnimo = Mascota.ESTADO_NORMAL,
                         rachaDias = 0,
-                        ultimaInteraccion = System.currentTimeMillis()
+                        ultimaInteraccion = 0L
                     )
                 )
             }
@@ -112,7 +113,7 @@ class InicioViewModel (
      * qué días de la semana tienen al menos una sesión registrada.
      */
     private fun cargarRachaSemanal() {
-        val (inicioLunes, finDomingo) = obtenerRangoSemanaActual()
+        val (inicioLunes, finDomingo) = FechasUtil.obtenerRangoSemanaActual()
 
         viewModelScope.launch {
             gestor.obtenerSesionesEnRango(inicioLunes, finDomingo).collect { sesionLecturas ->
@@ -122,7 +123,7 @@ class InicioViewModel (
                 sesionLecturas.forEach { sesion ->
                     calendario.timeInMillis = sesion.fecha
                     val indiceDia =
-                        convertirDiaSemanaAIndice(calendario.get(Calendar.DAY_OF_WEEK))
+                        FechasUtil.convertirDiaSemanaAIndice(calendario.get(Calendar.DAY_OF_WEEK))
                     diasMarcados[indiceDia] = true
                 }
 
@@ -157,11 +158,18 @@ class InicioViewModel (
                     libro.estadoLectura
                 }
 
+                val nuevaFechaFin = if (nuevoEstado == Libro.ESTADO_LEIDO) {
+                    libro.fechaFinalizacion ?: System.currentTimeMillis()
+                } else {
+                    libro.fechaFinalizacion
+                }
+
                 // 1. Actualiza el libro
                 gestor.actualizarLibro(
                     libro.copy(
                         paginasLeidas =  nuevasPaginas,
-                        estadoLectura = nuevoEstado
+                        estadoLectura = nuevoEstado,
+                        fechaFinalizacion = nuevaFechaFin
                     )
                 )
 
@@ -177,7 +185,7 @@ class InicioViewModel (
                 )
 
                 // 3. Actualiza racha general y experiencia de Nook
-                actualizarMascotaTrasLectura(ahora)
+                gestor.actualizarMascotaTrasLectura(0, ahora)
 
             } catch (e: Exception) {
                 _uiState.update {
@@ -185,87 +193,6 @@ class InicioViewModel (
                 }
             }
         }
-    }
-
-    private suspend fun actualizarMascotaTrasLectura(ahoraMs: Long) {
-        val mascota = gestor.obtenerMascotaUnaVez() ?: Mascota(
-            idMascota = 1,
-            nivel = 1,
-            experiencia = 0,
-            estadoAnimo = Mascota.ESTADO_FELIZ,
-            rachaDias = 0,
-            ultimaInteraccion = 0L
-        )
-
-        val calendarioAhora =
-            Calendar.getInstance().apply { timeInMillis = ahoraMs }
-        val calendarioUltimaInteraccion =
-            Calendar.getInstance().apply { timeInMillis = mascota.ultimaInteraccion }
-
-        val leeMismoDia = mascota.ultimaInteraccion >  0L &&
-                calendarioAhora.get(Calendar.YEAR) == calendarioUltimaInteraccion.get(Calendar.YEAR) &&
-                calendarioAhora.get(Calendar.DAY_OF_YEAR) == calendarioUltimaInteraccion.get(Calendar.DAY_OF_YEAR)
-
-        val calendarioAyer = Calendar.getInstance().apply {
-            timeInMillis = ahoraMs
-            add(Calendar.DAY_OF_YEAR, -1)
-        }
-
-        val leyoAyer = mascota.ultimaInteraccion > 0L &&
-                calendarioAyer.get(Calendar.YEAR) == calendarioUltimaInteraccion.get(Calendar.YEAR) &&
-                calendarioAyer.get(Calendar.DAY_OF_YEAR) == calendarioUltimaInteraccion.get(Calendar.DAY_OF_YEAR)
-
-        val nuevaRacha = when {
-            leeMismoDia -> mascota.rachaDias.coerceAtLeast(1)
-            leyoAyer -> mascota.rachaDias + 1
-            else -> 1
-        }
-
-        val nuevaExperiencia = mascota.experiencia + 15
-        val nuevoNivel = (nuevaExperiencia / 100) + 1
-
-        gestor.guardarOActualizarMascota(
-            mascota.copy(
-                nivel = nuevoNivel,
-                experiencia = nuevaExperiencia,
-                estadoAnimo = Mascota.ESTADO_FELIZ,
-                rachaDias = nuevaRacha,
-                ultimaInteraccion = ahoraMs
-            )
-        )
-
-    }
-
-    private fun obtenerRangoSemanaActual(): Pair<Long, Long> {
-        val inicio = Calendar.getInstance().apply {
-            firstDayOfWeek = Calendar.MONDAY
-            set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-
-        val fin = (inicio.clone() as Calendar).apply {
-            add(Calendar.DAY_OF_YEAR, 6)
-            set(Calendar.HOUR_OF_DAY, 23)
-            set(Calendar.MINUTE, 59)
-            set(Calendar.SECOND, 59)
-            set(Calendar.MILLISECOND, 999)
-        }
-
-        return inicio.timeInMillis to fin.timeInMillis
-    }
-
-    /** Convierte `Calendar.DAY_OF_WEEK` a índice 0..6 (lunes=0, ..., domingo=6). */
-    private fun convertirDiaSemanaAIndice(dayOfWeek: Int): Int = when (dayOfWeek) {
-        Calendar.MONDAY -> 0
-        Calendar.TUESDAY -> 1
-        Calendar.WEDNESDAY -> 2
-        Calendar.THURSDAY -> 3
-        Calendar.FRIDAY -> 4
-        Calendar.SATURDAY -> 5
-        else -> 6
     }
 
     /**
