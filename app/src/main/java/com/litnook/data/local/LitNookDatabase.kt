@@ -27,7 +27,7 @@ import com.litnook.domain.SesionLectura
         Mascota::class,
         Reto::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class LitNookDatabase : RoomDatabase() {
@@ -64,7 +64,9 @@ abstract class LitNookDatabase : RoomDatabase() {
                     context.applicationContext,
                     LitNookDatabase::class.java,
                     "litnook_database"
-                ).build()
+                )
+                    .fallbackToDestructiveMigration(false)
+                    .build()
                 INSTANCE = instance
                 instance
             }
