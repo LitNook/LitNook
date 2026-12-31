@@ -4,13 +4,17 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.litnook.domain.Libro
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "litnook_prefs")
@@ -22,10 +26,56 @@ class PreferenciasManager(private val context: Context) {
     private val gson = Gson()
 
     companion object {
+        // Caché de sugerencias
         val SUGERENCIAS_JSON = stringPreferencesKey("sugerencias_json")
         val SUGERENCIAS_FECHA = longPreferencesKey("sugerencias_fecha")
 
-        // TODO: val NOMBRE_USUARIO = stringPreferencesKey("nombre_usuario")
+        // Perfil
+        val NOMBRE_USUARIO = stringPreferencesKey("nombre_usuario")
+        val CITA_USUARIO = stringPreferencesKey("cita_usuario")
+        val AVATAR_PERFIL = stringPreferencesKey("avatar_perfil")   // ruta al drawable
+        val META_ANUAL_LIBROS = intPreferencesKey("meta_anual_libros")
+
+        // Apariencia
+        val TEMA = stringPreferencesKey("tema")
+
+        // Notificaciones
+        val RECORDATORIO_ACTIVO = booleanPreferencesKey("recordatorio_activo")
+    }
+
+
+    // Flows
+    val nombreUsuario: Flow<String> = context.dataStore.data.map { it[NOMBRE_USUARIO] ?: "Lector"}
+    val citaUsuario: Flow<String> = context.dataStore.data.map { it[CITA_USUARIO] ?: "" }
+    val avatarPerfil: Flow<String> = context.dataStore.data.map { it[AVATAR_PERFIL] ?: "nook_base" }
+    val metaAnualLibros: Flow<Int> = context.dataStore.data.map { it[META_ANUAL_LIBROS] ?: 24 }
+    val tema: Flow<String> = context.dataStore.data.map { it[TEMA] ?: "MINIMAL" }
+    val recordatorioActivo: Flow<Boolean> = context.dataStore.data.map { it[RECORDATORIO_ACTIVO] ?: false}
+
+
+    // Escritura
+    suspend fun guardarNombreUsuario(nombre: String) {
+        context.dataStore.edit { it[NOMBRE_USUARIO] = nombre.trim() }
+    }
+
+    suspend fun guardarCitaUsuario(cita: String) {
+        context.dataStore.edit { it[CITA_USUARIO] = cita.trim() }
+    }
+
+    suspend fun guardarAvatarPerfil(rutaAvatar: String) {
+        context.dataStore.edit { it[AVATAR_PERFIL] = rutaAvatar }
+    }
+
+    suspend fun guardarMetaAnualLibros(metaAnual: Int) {
+        context.dataStore.edit { it[META_ANUAL_LIBROS] = metaAnual.coerceAtLeast(1) }
+    }
+
+    suspend fun guardarTema(tema: String) {
+        context.dataStore.edit { it[TEMA] = tema }
+    }
+
+    suspend fun guardarRecordatorioActivo(activo: Boolean) {
+        context.dataStore.edit { it[RECORDATORIO_ACTIVO] = activo }
     }
 
     /**
