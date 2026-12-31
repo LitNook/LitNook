@@ -49,7 +49,7 @@ class PreferenciasManager(private val context: Context) {
     val citaUsuario: Flow<String> = context.dataStore.data.map { it[CITA_USUARIO] ?: "" }
     val avatarPerfil: Flow<String> = context.dataStore.data.map { it[AVATAR_PERFIL] ?: "nook_base" }
     val metaAnualLibros: Flow<Int> = context.dataStore.data.map { it[META_ANUAL_LIBROS] ?: 24 }
-    val tema: Flow<String> = context.dataStore.data.map { it[TEMA] ?: "MINIMAL" }
+    val tema: Flow<String?> = context.dataStore.data.map { it[TEMA] }
     val recordatorioActivo: Flow<Boolean> = context.dataStore.data.map { it[RECORDATORIO_ACTIVO] ?: false}
 
 

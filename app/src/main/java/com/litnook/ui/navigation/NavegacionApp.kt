@@ -57,6 +57,7 @@ import dev.chrisbanes.haze.hazeChild
 import com.litnook.ui.screens.HabitosPantalla
 import com.litnook.ui.screens.HabitosViewModel
 import com.litnook.ui.screens.PerfilPantalla
+import com.litnook.ui.screens.PerfilViewModel
 import com.litnook.ui.theme.PaletaAmbiente
 /**
  * Composable principal que actúa como estructura base (contenedor) de toda la aplicación.
@@ -286,10 +287,21 @@ fun NavegacionApp(
                 }
             }
             composable(RutaPrincipal.Perfil.ruta) {
-                PerfilPantalla(
-                    paletaActual = paletaActual,
-                    alCambiarPaleta = alCambiarPaleta
-                )
+                if (factory != null) {
+                    val perfilViewModel: PerfilViewModel = viewModel(factory = factory)
+                    val uiState by perfilViewModel.uiState.collectAsState()
+
+                    PerfilPantalla(
+                        uiState = uiState,
+                        alCambiarNombre = perfilViewModel::guardarNombre,
+                        alCambiarCita = perfilViewModel::guardarCita,
+                        alCambiarAvatar = perfilViewModel::guardarAvatar,
+                        alCambiarPaleta = perfilViewModel::cambiarPaleta,
+                        alCambiarRecordatorio = perfilViewModel::cambiarRecordatorio
+                    )
+                } else {
+                    PerfilPantalla()
+                }
             }
 
             composable("estanteria/{id}/{nombre}") { backStackEntry ->

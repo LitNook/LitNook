@@ -55,8 +55,8 @@ class PerfilViewModel (
                 preferenciasManager.metaAnualLibros,
                 preferenciasManager.tema
             ) { nombre, cita, avatar, meta, nombreTema ->
-                val paleta = PaletaAmbiente.entries.find {
-                    it.name.equals(nombreTema, ignoreCase = true)
+                val paleta = nombreTema?.let { nombre ->
+                    PaletaAmbiente.entries.find { it.name.equals(nombre, ignoreCase = true) }
                 } ?: PaletaAmbiente.MINIMAL
 
                 PerfilUiState(
