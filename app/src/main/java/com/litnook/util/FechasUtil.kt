@@ -80,4 +80,20 @@ object FechasUtil {
         }
         return esMismoDia(calAyer.timeInMillis, fechaAnteriorMs)
     }
+
+    /**
+     * Comprueba si dos marcas de tiempo ocurren en el mismo año.
+     *
+     * @param fechaAMs - Primera marca de tiempo en milisegundos.
+     * @param fechaBMs - Segunda marca de tiempo en milisegundos.
+     * @return `true` si ambas fechas pertenecen al mismo año.
+     */
+    fun esMismoAnio(fechaAMs: Long, fechaBMs: Long): Boolean {
+        if (fechaAMs <= 0 || fechaBMs <= 0) return false
+
+        val calA = Calendar.getInstance().apply { timeInMillis = fechaAMs }
+        val calB = Calendar.getInstance().apply { timeInMillis = fechaBMs }
+
+        return calA.get(Calendar.YEAR) == calB.get(Calendar.YEAR)
+    }
 }
