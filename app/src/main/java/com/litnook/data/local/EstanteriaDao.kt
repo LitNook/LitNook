@@ -93,4 +93,7 @@ interface EstanteriaDao {
      */
     @Query("SELECT idEstanteria FROM libro_estanteria WHERE idLibro = :idLibro")
     fun obtenerIdsEstanteriasDeLibro(idLibro: Int): Flow<List<Int>>
+
+    @Query("SELECT * FROM libro_estanteria")
+     fun obtenerTodasLasRelaciones(): Flow<List<LibroEstanteria>>
 }
