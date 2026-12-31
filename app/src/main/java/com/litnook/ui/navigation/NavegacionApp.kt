@@ -23,6 +23,7 @@ import androidx.navigation.compose.composable
 import android.content.res.Configuration
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
@@ -65,6 +66,7 @@ import com.litnook.ui.screens.HabitosViewModel
 import com.litnook.ui.screens.PerfilPantalla
 import com.litnook.ui.screens.PerfilViewModel
 import com.litnook.ui.theme.PaletaAmbiente
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
@@ -336,11 +338,39 @@ fun NavegacionApp(
                         }
                     }
 
+                    // Launcher para elegir foto propia de la galería
+                    val fotoPerfilLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.PickVisualMedia()
+                    ) { uri ->
+                        if (uri != null) {
+                            scope.launch(Dispatchers.IO) {
+                                runCatching {
+                                    val archivoDestino = java.io.File(context.filesDir, "avatar_perfil.jpg")
+                                    context.contentResolver.openInputStream(uri)?.use { input ->
+                                        archivoDestino.outputStream().use { output ->
+                                            input.copyTo(output)
+                                        }
+                                    }  ?: error("No se pudo leer la imagen seleccionada")
+
+                                    val rutaUnica = "${android.net.Uri.fromFile(archivoDestino)}?t=${System.currentTimeMillis()}"
+                                    perfilViewModel.guardarAvatar(rutaUnica)
+                                }.onFailure {
+                                    launch(Dispatchers.Main) {
+                                        Toast.makeText(context, "Error al cargar la foto: ${it.message}", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     PerfilPantalla(
                         uiState = uiState,
                         alCambiarNombre = perfilViewModel::guardarNombre,
                         alCambiarCita = perfilViewModel::guardarCita,
                         alCambiarAvatar = perfilViewModel::guardarAvatar,
+                        alSubirFoto = { fotoPerfilLauncher.launch(PickVisualMediaRequest(
+                            ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
                         alCambiarPaleta = perfilViewModel::cambiarPaleta,
                         alCambiarRecordatorio = perfilViewModel::cambiarRecordatorio,
                         alExportarCopia = { exportarLauncher.launch("litnook_backup.json") },

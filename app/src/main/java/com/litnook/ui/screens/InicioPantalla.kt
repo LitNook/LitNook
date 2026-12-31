@@ -66,7 +66,6 @@ fun InicioPantalla(
     uiState: InicioUiState = InicioUiState(),
     modoOscuro: Boolean = false,
     alCambiarTema: () -> Unit = {},
-    nombreUsuario: String = "", //Recibe el nombre de la BD.
     alRegistrarPaginas: () -> Unit = {},        //boton
     alAbrirLibro: (Libro) -> Unit = {}
 ) {
@@ -98,7 +97,7 @@ fun InicioPantalla(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = if (nombreUsuario.isNotBlank()) "Hola, $nombreUsuario" else "Hola, Lector",
+                        text = if (uiState.nombreUsuario.isNotBlank()) "Hola, ${uiState.nombreUsuario}" else "Hola, Lector",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground

@@ -73,6 +73,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.ui.Alignment
+import coil.compose.AsyncImage
 
 /**
  * Pantalla de Perfil y Ajustes de LitNook (T-11).
@@ -95,6 +96,7 @@ fun PerfilPantalla(
     alCambiarNombre: (String) -> Unit = {},
     alCambiarCita: (String) -> Unit = {},
     alCambiarAvatar: (String) -> Unit = {},
+    alSubirFoto: () -> Unit = {},
     alCambiarPaleta: (PaletaAmbiente) -> Unit = {},
     alCambiarRecordatorio: (Boolean) -> Unit = {},
     alExportarCopia: () -> Unit = {},
@@ -201,14 +203,26 @@ fun PerfilPantalla(
                                     .clickable { mostrarSelectorAvatar = true },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Image(
-                                    painter = painterResource(id = avatarActualRes),
-                                    contentDescription = "Avatar de Nook",
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(8.dp),
-                                    contentScale = ContentScale.Fit
-                                )
+                                val esFotoPropia = uiState.avatarPerfil.startsWith("file://")  ||
+                                        uiState.avatarPerfil.startsWith("content://")
+
+                                if (esFotoPropia) {
+                                    AsyncImage(
+                                        model = uiState.avatarPerfil,
+                                        contentDescription = "Foto de perfil del lector",
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                } else {
+                                    Image(
+                                        painter = painterResource(id = avatarActualRes),
+                                        contentDescription = "Avatar de Nook",
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(8.dp),
+                                        contentScale = ContentScale.Fit
+                                    )
+                                }
                             }
 
                             //Icono abajo a la derecha indicando que se puede editar la foto
@@ -295,8 +309,8 @@ fun PerfilPantalla(
                                 // Botón maquetado para subir foto propia desde la galería
                                 OutlinedButton(
                                     onClick = {
-                                        // TODO: Conectar ActivityResultContracts.PickVisualMedia y AsyncImage (Coil)
                                         mostrarSelectorAvatar = false
+                                        alSubirFoto()
                                     },
                                     shape = RoundedCornerShape(12.dp),
                                     border = BorderStroke(

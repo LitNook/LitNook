@@ -29,7 +29,7 @@ class LitNookViewModelFactory (
             }
 
             modelClass.isAssignableFrom(InicioViewModel::class.java) -> {
-                InicioViewModel(gestor) as T
+                InicioViewModel(gestor, preferenciasManager) as T
             }
 
             modelClass.isAssignableFrom(HabitosViewModel::class.java) -> {
