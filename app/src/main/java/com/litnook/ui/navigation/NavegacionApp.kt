@@ -188,7 +188,7 @@ fun NavegacionApp(
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = MaterialTheme.colorScheme.onPrimary,
                                     indicatorColor = MaterialTheme.colorScheme.primary,
-                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
                                     unselectedIconColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f),
                                     unselectedTextColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f)
                                 )
