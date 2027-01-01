@@ -45,6 +45,8 @@ import com.litnook.R
 import com.litnook.domain.Libro
 import com.litnook.ui.components.TarjetaLibro
 import com.litnook.ui.theme.LitNookTheme
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 
 /**
  * Pantalla de búsqueda y alta de nuevos libros en la colección de LitNook.
@@ -63,6 +65,7 @@ import com.litnook.ui.theme.LitNookTheme
  * @param onAgregarLibro Callback para guardar un [Libro] (procedente de la API o alta manual).
  * @param onEscanearClick Callback que abre el escáner de ISBN con cámara.
  * @param onLimpiarError Callback opcional para descartar el mensaje de error actual.
+ *
  */
 @Composable
 fun BuscarPantalla(
@@ -80,6 +83,7 @@ fun BuscarPantalla(
     var autorManual by remember { mutableStateOf("") }
     var paginasManual by remember { mutableStateOf("") }
     var mensajeAviso by remember { mutableStateOf<String?>(null) }
+    var libroParaAgregar by remember { mutableStateOf<Libro?>(null) }
 
 
     val listaAMostrar = if (uiState.consulta.isBlank()) {
@@ -307,14 +311,74 @@ fun BuscarPantalla(
                     paginasLeidas = 0,
                     paginasTotales = libro.paginasTotales,
                     etiquetaEstado = "Disponible",
+                    mostrarProgreso = false,
                     alPulsar = {
-                        onAgregarLibro(libro)
-                        mensajeAviso = "\"${libro.titulo}\" añadido a tu biblioteca."
+
+                    },
+                    alAgregar = {
+                        libroParaAgregar = libro
                     }
                 )
             }
         }
     }
+    // Diálogo para elegir en qué categoría guardar el libro
+    libroParaAgregar?.let { libroSeleccionado ->
+        val categorias = listOf(
+            "Leyendo" to Libro.ESTADO_LEYENDO,
+            "Por leer" to Libro.ESTADO_POR_LEER,
+            "Leído" to Libro.ESTADO_LEIDO
+        )
+
+        AlertDialog(
+            onDismissRequest = { libroParaAgregar = null },
+            title = {
+                Text(
+                    text = "Añadir a tu biblioteca",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "¿En qué categoría quieres guardar \"${libroSeleccionado.titulo}\"?",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    categorias.forEach { (etiqueta, estadoConstante) ->
+                        OutlinedButton(
+                            onClick = {
+                                val libroConEstado = libroSeleccionado.copy(
+                                    estadoLectura = estadoConstante,
+                                    paginasLeidas = if (estadoConstante == Libro.ESTADO_LEIDO) {
+                                        libroSeleccionado.paginasTotales
+                                    } else {
+                                        0
+                                    }
+                                )
+                                onAgregarLibro(libroConEstado)
+                                mensajeAviso = "\"${libroSeleccionado.titulo}\" añadido a $etiqueta."
+                                libroParaAgregar = null
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(etiqueta)
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { libroParaAgregar = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
 }
 
 @Preview(showBackground = true, name = "Buscar Modo Claro")

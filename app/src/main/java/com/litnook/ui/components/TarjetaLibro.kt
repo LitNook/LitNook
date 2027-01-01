@@ -1,6 +1,5 @@
 package com.litnook.ui.components
 
-import android.R
 import android.content.res.Configuration
 
 import androidx.compose.foundation.background
@@ -30,7 +29,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
-
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,6 +42,7 @@ import com.litnook.ui.theme.LitNookTheme
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.FilledIconButton
 
 /**
  * Tarjeta reutilizable para representar un libro en Inicio, Biblioteca y Buscador.
@@ -63,7 +65,9 @@ fun TarjetaLibro(
     paginasTotales: Int = 0,
     etiquetaEstado: String? = null,
     alPulsar: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    alAgregar: (() -> Unit)? = null,
+    mostrarProgreso: Boolean = true
 ) {
     Card(
         modifier = modifier
@@ -144,8 +148,12 @@ fun TarjetaLibro(
                     overflow = TextOverflow.Ellipsis
 
                 )
-                //Barra de progreso
-                if (paginasTotales > 0) {
+
+                //Barra de progreso si está leyendo
+                val estaLeyendo = etiquetaEstado.equals("Leyendo", ignoreCase = true) ||
+                        etiquetaEstado.equals("Leyendo ahora", ignoreCase = true)
+
+                if (mostrarProgreso && paginasTotales > 0 && (estaLeyendo || paginasLeidas > 0)) {
                     Spacer(modifier = Modifier.height(4.dp))
 
                     // Calculamos el porcentaje entre 0.0f y 1.0f evitando divisiones erróneas
@@ -179,6 +187,24 @@ fun TarjetaLibro(
                         color = MaterialTheme.colorScheme.tertiary,
                         trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
                         strokeCap = StrokeCap.Round
+                    )
+                }
+            }
+            // Botón "+" opcional (solo se muestra cuando se pasa alAgregar, como en BuscarPantalla)
+            if (alAgregar != null) {
+                Spacer(modifier = Modifier.width(8.dp))
+                FilledIconButton(
+                    onClick = alAgregar,
+                    modifier = Modifier.size(40.dp),
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = "Añadir $titulo",
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
