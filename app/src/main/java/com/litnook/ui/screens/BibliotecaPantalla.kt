@@ -88,7 +88,9 @@ fun BibliotecaPantalla(
     alActualizarEstanteria: (Estanteria) -> Unit = {},
     alEliminarEstanteria: (Estanteria) -> Unit = {},
     alAbrirEstanteria: (Estanteria) -> Unit = {},   //Estanterias en detalle
-    alAbrirLibro: (Libro) -> Unit = {}  //Detalles de Libros
+    alAbrirLibro: (Libro) -> Unit = {} , //Detalles de Libros
+    alEliminarLibro: (Libro) -> Unit = {} //Eliminar libro
+
 ) {
 
     //Buscador y filtro seleccionado
@@ -105,6 +107,7 @@ fun BibliotecaPantalla(
     var mostrarDialogoEstanteria by remember { mutableStateOf(false) }
     var estanteriaEnEdicion by remember { mutableStateOf<Estanteria?>(null) }
     var nombreEstanteriaInput by remember { mutableStateOf("") }
+    var libroParaEliminar by remember { mutableStateOf<Libro?>(null) }
 
     //Lista filtrada según el texto de búsqueda
     val librosFiltrados = uiState.libros.filter { libro ->
@@ -368,11 +371,52 @@ fun BibliotecaPantalla(
                     etiquetaEstado = LibroUtils.formatearEstadoLectura(libro.estadoLectura),
                     alPulsar = {
                         alAbrirLibro(libro)
-                    }
+                    },
+                    alEliminar = { libroParaEliminar = libro }
                 )
             }
         }
     }
+
+    // Diálogo de confirmación para eliminar un libro
+    libroParaEliminar?.let { libro ->
+        AlertDialog(
+            onDismissRequest = { libroParaEliminar = null },
+            title = {
+                Text(
+                    text = "Eliminar libro",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            },
+            text = {
+                Text(
+                    text = "¿Seguro que quieres eliminar \"${libro.titulo}\" de tu biblioteca?",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        alEliminarLibro(libro)
+                        libroParaEliminar = null
+                    },
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Eliminar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { libroParaEliminar = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
+
+
 // Diálogo modal para crear, renombrar o eliminar una estantería (fuera del LazyColumn)
     if (mostrarDialogoEstanteria) {
         AlertDialog(

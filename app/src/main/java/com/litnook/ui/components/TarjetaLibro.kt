@@ -42,7 +42,9 @@ import com.litnook.ui.theme.LitNookTheme
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.IconButton
 
 /**
  * Tarjeta reutilizable para representar un libro en Inicio, Biblioteca y Buscador.
@@ -67,7 +69,8 @@ fun TarjetaLibro(
     alPulsar: () -> Unit = {},
     modifier: Modifier = Modifier,
     alAgregar: (() -> Unit)? = null,
-    mostrarProgreso: Boolean = true
+    mostrarProgreso: Boolean = true,
+    alEliminar: (() -> Unit)? = null
 ) {
     Card(
         modifier = modifier
@@ -205,6 +208,20 @@ fun TarjetaLibro(
                         imageVector = Icons.Rounded.Add,
                         contentDescription = "Añadir $titulo",
                         modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+            if (alEliminar != null) {
+                Spacer(modifier = Modifier.width(4.dp))
+                IconButton(
+                    onClick = alEliminar,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Delete,
+                        contentDescription = "Eliminar $titulo",
+                        tint = MaterialTheme.colorScheme.secondary.copy(alpha = 0.8f),
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }

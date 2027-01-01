@@ -247,6 +247,9 @@ fun NavegacionApp(
                         },
                         alAbrirLibro = { libro ->
                             controladorNavegacion.navigate("detalle_libro/${libro.idLibro}")
+                        },
+                        alEliminarLibro = { libro ->
+                            bibliotecaViewModel.eliminarLibro(libro)
                         }
                     )
                 } else {
