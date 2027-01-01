@@ -47,6 +47,13 @@ import com.litnook.ui.components.TarjetaLibro
 import com.litnook.ui.theme.LitNookTheme
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import com.litnook.ui.components.EscanerIsbnDialog
 
 /**
  * Pantalla de búsqueda y alta de nuevos libros en la colección de LitNook.
@@ -84,6 +91,20 @@ fun BuscarPantalla(
     var paginasManual by remember { mutableStateOf("") }
     var mensajeAviso by remember { mutableStateOf<String?>(null) }
     var libroParaAgregar by remember { mutableStateOf<Libro?>(null) }
+
+    //Escaner ISBN
+    val context = LocalContext.current
+    var mostrarEscaner by remember { mutableStateOf(false) }
+
+    val permisoCamaraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { concedido ->
+        if (concedido) {
+            mostrarEscaner = true
+        } else {
+            mensajeAviso = "Se necesita permiso de cámara para escanear el ISBN."
+        }
+    }
 
 
     val listaAMostrar = if (uiState.consulta.isBlank()) {
@@ -147,9 +168,19 @@ fun BuscarPantalla(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedButton(
-                    onClick = onEscanearClick,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(14.dp)
+                    //Implementación de escáner
+                    onClick = {
+                        val tienePermiso = ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.CAMERA
+                        ) == PackageManager.PERMISSION_GRANTED
+
+                        if (tienePermiso) {
+                            mostrarEscaner = true
+                        } else {
+                            permisoCamaraLauncher.launch(Manifest.permission.CAMERA)
+                        }
+                    }
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.qr_code),
@@ -322,6 +353,18 @@ fun BuscarPantalla(
             }
         }
     }
+    //mostrarEscaner
+    if (mostrarEscaner) {
+        EscanerIsbnDialog(
+            onIsbnDetectado = { isbn ->
+                mostrarEscaner = false
+                onConsultaChange("isbn:$isbn")
+                onBuscarClick()
+            },
+            onCerrar = { mostrarEscaner = false }
+        )
+    }
+
     // Diálogo para elegir en qué categoría guardar el libro
     libroParaAgregar?.let { libroSeleccionado ->
         val categorias = listOf(
