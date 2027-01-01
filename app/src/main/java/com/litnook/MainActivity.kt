@@ -5,10 +5,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.lifecycleScope
 import com.litnook.data.LitNookGestor
 import com.litnook.data.PreferenciasManager
@@ -41,12 +40,24 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val temaSistema = isSystemInDarkTheme() //Detecta de que tema está el movil al inciar
-            var modoOscuro by rememberSaveable { mutableStateOf(temaSistema) }
-            var paletaActual by rememberSaveable {
-                mutableStateOf(
-                    if (temaSistema) PaletaAmbiente.VIOLET_DUSK else PaletaAmbiente.MINIMAL
-                )
+            val paletaPorDefecto = if (temaSistema) {
+                PaletaAmbiente.VIOLET_DUSK
+            } else {
+                PaletaAmbiente.MINIMAL
             }
+
+            // Observa el tema guardado en preferencias
+            val nombreTemaGuardado by preferenciasManager.tema.collectAsState(
+                initial = null
+            )
+            val paletaActual = nombreTemaGuardado?.let { nombre ->
+                PaletaAmbiente.entries.find { it.name.equals(nombre, ignoreCase = true) }
+            } ?: paletaPorDefecto
+
+            // Determina si la paleta activa es modo oscuro
+            val modoOscuro = paletaActual.esOscuraPorDefecto
+            val scope = rememberCoroutineScope()
+
             LitNookTheme (
                 darkTheme = modoOscuro,
                 paleta = paletaActual
@@ -56,15 +67,21 @@ class MainActivity : ComponentActivity() {
                     preferenciasManager = preferenciasManager,
                     modoOscuro = modoOscuro,
                     alCambiarTema = {
-                        modoOscuro = !modoOscuro
-                    paletaActual = if (modoOscuro){
-                        PaletaAmbiente.VIOLET_DUSK
-                    } else {
-                        PaletaAmbiente.MINIMAL
-                    }
+                        val siguientePaleta = if (modoOscuro) {
+                            PaletaAmbiente.MINIMAL
+                        } else {
+                            PaletaAmbiente.VIOLET_DUSK
+                        }
+                        scope.launch {
+                            preferenciasManager.guardarTema(siguientePaleta.name)
+                        }
                     },
                     paletaActual = paletaActual,
-                    alCambiarPaleta = { paletaActual = it }
+                    alCambiarPaleta = { nuevaPaleta ->
+                        scope.launch {
+                            preferenciasManager.guardarTema(nuevaPaleta.name)
+                        }
+                    }
                 )
             }
         }

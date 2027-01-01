@@ -29,11 +29,15 @@ class LitNookViewModelFactory (
             }
 
             modelClass.isAssignableFrom(InicioViewModel::class.java) -> {
-                InicioViewModel(gestor) as T
+                InicioViewModel(gestor, preferenciasManager) as T
             }
 
             modelClass.isAssignableFrom(HabitosViewModel::class.java) -> {
                 HabitosViewModel(gestor) as T
+            }
+
+            modelClass.isAssignableFrom(PerfilViewModel::class.java) -> {
+                PerfilViewModel(gestor, preferenciasManager) as T
             }
 
             else -> throw IllegalArgumentException("ViewModel desconocido: ${modelClass.name}")

@@ -3,6 +3,7 @@ package com.litnook.ui.screens
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.litnook.data.LitNookGestor
+import com.litnook.data.PreferenciasManager
 import com.litnook.domain.Libro
 import com.litnook.domain.Mascota
 import com.litnook.domain.SesionLectura
@@ -27,6 +28,7 @@ import java.util.Calendar
  * @property error Mensaje de error en caso de fallo, o null si todo va bien.
  */
 data class InicioUiState(
+    val nombreUsuario: String = "",
     val libroActual: Libro? = null,
     val librosEnProgreso: List<Libro> = emptyList(),
     val mascota: Mascota? = null,
@@ -38,7 +40,8 @@ data class InicioUiState(
 )
 
 class InicioViewModel (
-    private val gestor: LitNookGestor
+    private val gestor: LitNookGestor,
+    private val preferenciasManager: PreferenciasManager
 ): ViewModel() {
 
     /** Estado interno mutable, modificable únicamente desde dentro del ViewModel. */
@@ -50,6 +53,15 @@ class InicioViewModel (
         cargarResumenLectura()
         cargarMascota()
         cargarRachaSemanal()
+        observarNombreUsuario()
+    }
+
+    private fun observarNombreUsuario() {
+        viewModelScope.launch {
+            preferenciasManager.nombreUsuario.collect { nombre ->
+                _uiState.update { it.copy(nombreUsuario = nombre) }
+            }
+        }
     }
 
     /**

@@ -21,6 +21,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import android.content.res.Configuration
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import com.litnook.ui.screens.BibliotecaPantalla
@@ -37,9 +41,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.litnook.data.LitNookGestor
 import com.litnook.data.PreferenciasManager
+import com.litnook.data.local.BackUpManager
 import com.litnook.ui.screens.BibliotecaViewModel
 import com.litnook.ui.screens.BuscarPantallaViewModel
 import com.litnook.ui.screens.DetalleLibroPantalla
@@ -57,7 +64,11 @@ import dev.chrisbanes.haze.hazeChild
 import com.litnook.ui.screens.HabitosPantalla
 import com.litnook.ui.screens.HabitosViewModel
 import com.litnook.ui.screens.PerfilPantalla
+import com.litnook.ui.screens.PerfilViewModel
 import com.litnook.ui.theme.PaletaAmbiente
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+
 /**
  * Composable principal que actúa como estructura base (contenedor) de toda la aplicación.
  * Combina una barra de navegación inferior (NavigationBar) con un gestor de rutas (NavHost)
@@ -286,10 +297,88 @@ fun NavegacionApp(
                 }
             }
             composable(RutaPrincipal.Perfil.ruta) {
-                PerfilPantalla(
-                    paletaActual = paletaActual,
-                    alCambiarPaleta = alCambiarPaleta
-                )
+                if (factory != null) {
+                    val context = LocalContext.current
+                    val scope = rememberCoroutineScope()
+                    val backUpManager = remember { BackUpManager(context) }
+
+                    val perfilViewModel: PerfilViewModel = viewModel(factory = factory)
+                    val uiState by perfilViewModel.uiState.collectAsState()
+
+                    // Launcher para exportar
+                    val exportarLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.CreateDocument("application/json")
+                    ) { uri ->
+                        if (uri != null && gestor != null) {
+                            scope.launch {
+                                val datos = gestor.exportarDatos()
+                                backUpManager.exportarJson(uri, datos)
+                                    .onSuccess { Toast.makeText(context, "Copia exportada correctamente", Toast.LENGTH_SHORT).show()}
+                                    .onFailure { Toast.makeText(context, "Error al exportar: ${it.message}", Toast.LENGTH_SHORT).show()}
+                            }
+                        }
+                    }
+
+                    // Launcher para importar
+                    val importarLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.OpenDocument()
+                    ) { uri ->
+                        if (uri != null && gestor != null) {
+                            scope.launch {
+                                backUpManager.importarJson(uri)
+                                    .onSuccess { datos ->
+                                        gestor.restaurarDatos(datos)
+                                        Toast.makeText(context, "Copia restaurada correctamente",
+                                            Toast.LENGTH_SHORT). show()
+                                    }
+                                    .onFailure { Toast.makeText(context, "Error al importar: ${it.message}",
+                                        Toast.LENGTH_SHORT).show()
+                                    }
+                            }
+                        }
+                    }
+
+                    // Launcher para elegir foto propia de la galería
+                    val fotoPerfilLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.PickVisualMedia()
+                    ) { uri ->
+                        if (uri != null) {
+                            scope.launch(Dispatchers.IO) {
+                                runCatching {
+                                    val archivoDestino = java.io.File(context.filesDir, "avatar_perfil.jpg")
+                                    context.contentResolver.openInputStream(uri)?.use { input ->
+                                        archivoDestino.outputStream().use { output ->
+                                            input.copyTo(output)
+                                        }
+                                    }  ?: error("No se pudo leer la imagen seleccionada")
+
+                                    val rutaUnica = "${android.net.Uri.fromFile(archivoDestino)}?t=${System.currentTimeMillis()}"
+                                    perfilViewModel.guardarAvatar(rutaUnica)
+                                }.onFailure {
+                                    launch(Dispatchers.Main) {
+                                        Toast.makeText(context, "Error al cargar la foto: ${it.message}", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    PerfilPantalla(
+                        uiState = uiState,
+                        alCambiarNombre = perfilViewModel::guardarNombre,
+                        alCambiarCita = perfilViewModel::guardarCita,
+                        alCambiarAvatar = perfilViewModel::guardarAvatar,
+                        alSubirFoto = { fotoPerfilLauncher.launch(PickVisualMediaRequest(
+                            ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                        alCambiarPaleta = perfilViewModel::cambiarPaleta,
+                        alCambiarRecordatorio = perfilViewModel::cambiarRecordatorio,
+                        alExportarCopia = { exportarLauncher.launch("litnook_backup.json") },
+                        alImportarCopia = { importarLauncher.launch(arrayOf("application/json")) }
+                    )
+                } else {
+                    PerfilPantalla()
+                }
             }
 
             composable("estanteria/{id}/{nombre}") { backStackEntry ->

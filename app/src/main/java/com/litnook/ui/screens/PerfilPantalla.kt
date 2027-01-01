@@ -73,6 +73,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.ui.Alignment
+import coil.compose.AsyncImage
 
 /**
  * Pantalla de Perfil y Ajustes de LitNook (T-11).
@@ -91,41 +92,40 @@ import androidx.compose.ui.Alignment
  */
 @Composable
 fun PerfilPantalla(
-    nombreUsuario: String = "",
+    uiState: PerfilUiState = PerfilUiState(),
     alCambiarNombre: (String) -> Unit = {},
-    nivelNook: Int = 3,
-    librosLeidosAnio: Int = 12,
-    metaAnual: Int = 24,
-    paletaActual: PaletaAmbiente = PaletaAmbiente.MINIMAL,
+    alCambiarCita: (String) -> Unit = {},
+    alCambiarAvatar: (String) -> Unit = {},
+    alSubirFoto: () -> Unit = {},
     alCambiarPaleta: (PaletaAmbiente) -> Unit = {},
-    bioUsuario: String = "",
-    alCambiarBio: (String) -> Unit = {}
+    alCambiarRecordatorio: (Boolean) -> Unit = {},
+    alExportarCopia: () -> Unit = {},
+    alImportarCopia: () -> Unit = {}
 
 ) {
     // Estado local para previsualizar el nombre en la pantalla y el nombre
-    var nombreActual by remember(nombreUsuario) { mutableStateOf(nombreUsuario) }
     var editandoNombre by remember { mutableStateOf(false) }
     var nombreInput by remember { mutableStateOf("") }
     val focusRequester = remember { FocusRequester() }
 
     //Frase bio del usuario
-    var bioActual by remember(bioUsuario) { mutableStateOf(bioUsuario) }
-    var editandoBio by remember { mutableStateOf(false) }
-    var bioInput by remember { mutableStateOf("") }
+
+    var editandoCita by remember { mutableStateOf(false) }
+    var citaInput by remember { mutableStateOf("") }
 
     // Avatares disponibles de Nook (selector interactivo)
     val avataresDisponibles = remember {
         listOf(
-            R.drawable.nook_base,
-            R.drawable.nook_happy,
-            R.drawable.nook_lado,
-            R.drawable.nook_close
+            "nook_base" to R.drawable.nook_base,
+            "nook_happy" to R.drawable.nook_happy,
+            "nook_lado" to R.drawable.nook_lado,
+            "nook_close" to R.drawable.nook_close
         )
     }
-    var avatarSeleccionado by remember { mutableIntStateOf(R.drawable.nook_base) }
+    val avatarActualRes = avataresDisponibles.find { it.first == uiState.avatarPerfil }?.second ?: R.drawable.nook_base
+
     var mostrarSelectorAvatar by remember { mutableStateOf(false) }
     //Recordatorios
-    var recordatorioActivo by remember { mutableStateOf(true) }
     val horaRecordatorio = "21:00"
 
     // Al entrar en modo edición, enfocamos el campo automáticamente para abrir el teclado y editar nombre
@@ -136,9 +136,9 @@ fun PerfilPantalla(
     }
 
 
-    val progresoMeta = if (metaAnual > 0) {
+    val progresoMeta = if (uiState.metaAnual > 0) {
 
-        (librosLeidosAnio.toFloat() / metaAnual.toFloat()).coerceIn(0f, 1f)
+        (uiState.librosLeidosAnio.toFloat() / uiState.metaAnual.toFloat()).coerceIn(0f, 1f)
     } else 0f
 
     LazyColumn(
@@ -203,14 +203,26 @@ fun PerfilPantalla(
                                     .clickable { mostrarSelectorAvatar = true },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Image(
-                                    painter = painterResource(id = avatarSeleccionado),
-                                    contentDescription = "Avatar de Nook",
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(8.dp),
-                                    contentScale = ContentScale.Fit
-                                )
+                                val esFotoPropia = uiState.avatarPerfil.startsWith("file://")  ||
+                                        uiState.avatarPerfil.startsWith("content://")
+
+                                if (esFotoPropia) {
+                                    AsyncImage(
+                                        model = uiState.avatarPerfil,
+                                        contentDescription = "Foto de perfil del lector",
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                } else {
+                                    Image(
+                                        painter = painterResource(id = avatarActualRes),
+                                        contentDescription = "Avatar de Nook",
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(8.dp),
+                                        contentScale = ContentScale.Fit
+                                    )
+                                }
                             }
 
                             //Icono abajo a la derecha indicando que se puede editar la foto
@@ -255,8 +267,8 @@ fun PerfilPantalla(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    avataresDisponibles.forEach { resId ->
-                                        val seleccionado = resId == avatarSeleccionado
+                                    avataresDisponibles.forEach { (idAvatar, resId)->
+                                        val seleccionado = idAvatar == uiState.avatarPerfil
                                         Box(
                                             modifier = Modifier
                                                 .size(48.dp)
@@ -272,7 +284,7 @@ fun PerfilPantalla(
                                                     shape = CircleShape
                                                 )
                                                 .clickable {
-                                                    avatarSeleccionado = resId
+                                                    alCambiarAvatar(idAvatar)
                                                     mostrarSelectorAvatar = false
                                                 },
                                             contentAlignment = Alignment.Center
@@ -297,8 +309,8 @@ fun PerfilPantalla(
                                 // Botón maquetado para subir foto propia desde la galería
                                 OutlinedButton(
                                     onClick = {
-                                        // TODO: Conectar ActivityResultContracts.PickVisualMedia y AsyncImage (Coil)
                                         mostrarSelectorAvatar = false
+                                        alSubirFoto()
                                     },
                                     shape = RoundedCornerShape(12.dp),
                                     border = BorderStroke(
@@ -348,7 +360,6 @@ fun PerfilPantalla(
                                     keyboardActions = KeyboardActions(
                                         onDone = {
                                             val limpio = nombreInput.trim()
-                                            nombreActual = limpio
                                             alCambiarNombre(limpio)
                                             editandoNombre = false
                                         }
@@ -360,7 +371,6 @@ fun PerfilPantalla(
                             IconButton(
                                 onClick = {
                                     val limpio = nombreInput.trim()
-                                   nombreActual = limpio
                                     alCambiarNombre(limpio)
                                     editandoNombre = false
                                 },
@@ -375,14 +385,14 @@ fun PerfilPantalla(
                             }
                             } else {
                                 Text(
-                                    text = if (nombreActual.isNotBlank()) nombreActual else "Lector",
+                                    text = if (uiState.nombreUsuario.isNotBlank()) uiState.nombreUsuario else "Lector",
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 IconButton(
                                     onClick = {
-                                        nombreInput = nombreActual
+                                        nombreInput = uiState.nombreUsuario
                                         editandoNombre = true
                                     },
                                     modifier = Modifier.size(32.dp)
@@ -399,12 +409,12 @@ fun PerfilPantalla(
 
                         //Subtitulo debajo del nombre
                         Text(
-                            text = "Leyendo con Nook · Nv. $nivelNook",
+                            text = "Leyendo con Nook · Nv. ${uiState.nivelNook}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         // Bio editable (tocar para escribir una frase o cita)
-                        if (editandoBio) {
+                        if (editandoCita) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -413,8 +423,8 @@ fun PerfilPantalla(
                                 horizontalArrangement = Arrangement.Center
                             ) {
                                 BasicTextField(
-                                    value = bioInput,
-                                    onValueChange = { if (it.length <= 80) bioInput = it },
+                                    value = citaInput,
+                                    onValueChange = { if (it.length <= 80) citaInput = it },
                                     maxLines = 2,
                                     textStyle = MaterialTheme.typography.bodySmall.copy(
                                         color = MaterialTheme.colorScheme.onSurface,
@@ -424,10 +434,9 @@ fun PerfilPantalla(
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                                     keyboardActions = KeyboardActions(
                                         onDone = {
-                                            val limpia = bioInput.trim()
-                                            bioActual = limpia
-                                            alCambiarBio(limpia)
-                                            editandoBio = false
+                                            val limpia = citaInput.trim()
+                                            alCambiarCita(limpia)
+                                            editandoCita = false
                                         }
                                     ),
                                     modifier = Modifier
@@ -440,10 +449,9 @@ fun PerfilPantalla(
                                 )
                                 IconButton(
                                     onClick = {
-                                        val limpia = bioInput.trim()
-                                        bioActual = limpia
-                                        alCambiarBio(limpia)
-                                        editandoBio = false
+                                        val limpia = citaInput.trim()
+                                        alCambiarCita(limpia)
+                                        editandoCita = false
                                     },
                                     modifier = Modifier.size(32.dp)
                                 ) {
@@ -457,13 +465,13 @@ fun PerfilPantalla(
                             }
                         } else {
                             Text(
-                                text = if (bioActual.isNotBlank()) {
-                                    "«$bioActual»"
+                                text = if (uiState.citaUsuario.isNotBlank()) {
+                                    "«${uiState.citaUsuario}»"
                                 } else {
                                     "Añade tu frase o cita favorita..."
                                 },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (bioActual.isNotBlank()) {
+                                color = if (uiState.citaUsuario.isNotBlank()) {
                                     MaterialTheme.colorScheme.onSurfaceVariant
                                 } else {
                                     MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f)
@@ -472,8 +480,8 @@ fun PerfilPantalla(
                                 modifier = Modifier
                                     .padding(top = 6.dp, start = 16.dp, end = 16.dp)
                                     .clickable {
-                                        bioInput = bioActual
-                                        editandoBio = true
+                                        citaInput = uiState.citaUsuario
+                                        editandoCita = true
                                     }
                             )
                         }
@@ -494,7 +502,7 @@ fun PerfilPantalla(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "$librosLeidosAnio / $metaAnual libros",
+                                text = "${uiState.librosLeidosAnio} / ${uiState.metaAnual} libros",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.tertiary
@@ -573,7 +581,7 @@ fun PerfilPantalla(
                         contentPadding = PaddingValues(vertical = 2.dp)
                     ) {
                         items(PaletaAmbiente.entries) { paleta ->
-                            val seleccionada = paleta == paletaActual
+                            val seleccionada = paleta == uiState.paletaActual
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -667,7 +675,7 @@ fun PerfilPantalla(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = if (recordatorioActivo) {
+                                text = if (uiState.recordatorioActivo) {
                                     "Aviso cada día a las $horaRecordatorio"
                                 } else {
                                     "Notificaciones desactivadas"
@@ -679,8 +687,8 @@ fun PerfilPantalla(
                     }
 
                     Switch(
-                        checked = recordatorioActivo,
-                        onCheckedChange = { recordatorioActivo = it },
+                        checked = uiState.recordatorioActivo,
+                        onCheckedChange = alCambiarRecordatorio,
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                             checkedTrackColor = MaterialTheme.colorScheme.primary
@@ -727,9 +735,7 @@ fun PerfilPantalla(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         OutlinedButton(
-                            onClick = {
-                                // TODO: Conectar exportación de copia local (Room -> JSON)
-                            },
+                            onClick = alExportarCopia,
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(14.dp),
                             border = BorderStroke(
@@ -750,9 +756,7 @@ fun PerfilPantalla(
                         }
 
                         OutlinedButton(
-                            onClick = {
-                                // TODO: Conectar importación de copia local (JSON -> Room)
-                            },
+                            onClick = alImportarCopia,
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(14.dp),
                             border = BorderStroke(

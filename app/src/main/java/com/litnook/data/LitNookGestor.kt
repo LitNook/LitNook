@@ -1,6 +1,7 @@
 package com.litnook.data
 
 import com.litnook.BuildConfig
+import com.litnook.data.local.BackUpData
 import com.litnook.data.local.EstanteriaDao
 import com.litnook.data.local.LibroDao
 import com.litnook.data.local.MascotaDao
@@ -17,6 +18,7 @@ import com.litnook.domain.Reto
 import com.litnook.domain.SesionLectura
 import com.litnook.util.FechasUtil
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import java.util.Calendar
 
 /**
@@ -174,6 +176,12 @@ class LitNookGestor (
      */
     fun obtenerIdsEstanteriasDeLibro(idLibro: Int): Flow<List<Int>> =
         estanteriaDao.obtenerIdsEstanteriasDeLibro(idLibro)
+
+    suspend fun insertarLibroEnEstanteria(relacion: LibroEstanteria)  {
+        estanteriaDao.insertarLibroEnEstanteria(relacion)
+    }
+
+    fun obtenerTodasLasRelaciones(): Flow<List<LibroEstanteria>> = estanteriaDao.obtenerTodasLasRelaciones()
 
     // Sesion de lectura
 
@@ -402,5 +410,27 @@ class LitNookGestor (
                 ultimaInteraccion = ahoraMs
             )
         )
+    }
+
+    suspend fun exportarDatos(): BackUpData {
+        return BackUpData(
+            version = 1,
+            fechaExportacion = System.currentTimeMillis(),
+            libros = obtenerTodosLosLibros().first(),
+            estanterias = obtenerTodasLasEstanterias().first(),
+            libroEstanteria = obtenerTodasLasRelaciones().first(),
+            sesiones = obtenerTodasLasSesiones().first(),
+            mascota = obtenerMascotaUnaVez(),
+            retos = obtenerTodosLosRetos().first()
+        )
+    }
+
+    suspend fun restaurarDatos(backup: BackUpData) {
+        backup.libros.forEach { insertarLibro(it) }
+        backup.estanterias.forEach { insertarEstanteria(it) }
+        backup.libroEstanteria.forEach { insertarLibroEnEstanteria(it) }
+        backup.sesiones.forEach { insertarSesionLectura(it) }
+        backup.mascota?.let { guardarOActualizarMascota(it) }
+        backup.retos.forEach { insertarReto(it) }
     }
 }
